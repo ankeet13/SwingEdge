@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwingEdge Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #06070a;
+    --bg-card: #0d0f14;
+    --bg-card-hover: #131620;
+    --bg-elevated: #181c26;
+    --border: #1e2233;
+    --border-active: #2d3350;
+    --text: #e4e6ed;
+    --text-dim: #7a7f96;
+    --text-muted: #4a4f63;
+    --green: #10b981;
+    --green-bg: rgba(16,185,129,0.08);
+    --green-border: rgba(16,185,129,0.2);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.08);
+    --red-border: rgba(239,68,68,0.2);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.08);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59,130,246,0.08);
+    --blue-border: rgba(59,130,246,0.2);
+    --purple: #8b5cf6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  .container { max-width: 1400px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--green); }
+  .header-meta {
+    text-align: right;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Stats Bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .stat-value.green { color: var(--green); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.blue { color: var(--blue); }
+
+  /* Section Headers */
+  .section-header {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-header .badge {
+    font-size: 11px;
+    background: var(--green-bg);
+    color: var(--green);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    border: 1px solid var(--green-border);
+  }
+
+  /* Pick Cards */
+  .picks-grid { display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+
+  .pick-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .pick-card:hover { border-color: var(--border-active); }
+
+  .pick-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-hover);
+  }
+  .pick-rank {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg-elevated);
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px;
+    margin-right: 12px;
+  }
+  .pick-ticker {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .pick-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    color: var(--text-dim);
+  }
+  .pick-verdict {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .verdict-buy { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .verdict-lean { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+  .verdict-neutral { background: var(--bg-elevated); color: var(--text-dim); border: 1px solid var(--border); }
+  .verdict-sell { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  .pick-body { padding: 20px 24px; }
+
+  .pick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+
+  .trade-plan {
+    background: var(--bg-elevated);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .trade-plan h4 {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .trade-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .trade-row:last-child { border: none; }
+  .trade-row .label { color: var(--text-dim); }
+  .trade-row .value { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .trade-row .value.green { color: var(--green); }
+  .trade-row .value.red { color: var(--red); }
+
+  /* Signal Bars */
+  .signals-section { margin-top: 16px; }
+  .signal-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .signal-name {
+    width: 180px;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .signal-bar-container {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-elevated);
+    border-radius: 3px;
+    position: relative;
+    overflow: visible;
+  }
+  .signal-bar {
+    height: 100%;
+    border-radius: 3px;
+    position: absolute;
+    transition: width 0.5s ease;
+  }
+  .signal-bar.positive {
+    background: var(--green);
+    left: 50%;
+  }
+  .signal-bar.negative {
+    background: var(--red);
+    right: 50%;
+  }
+  .signal-val {
+    width: 50px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* Analysis Detail */
+  .analysis-list {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--bg-elevated);
+    border-radius: 10px;
+  }
+  .analysis-item {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 4px 0;
+    line-height: 1.5;
+  }
+  .analysis-item strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* All Stocks Table */
+  .table-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'JetBrains Mono', monospace;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-hover);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.02);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  tr:hover td { background: var(--bg-card-hover); }
+
+  .score-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .footer a { color: var(--blue); text-decoration: none; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .pick-grid { grid-template-columns: 1fr; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="logo">Swing<span>Edge</span></div>
+      <div style="color: var(--text-dim); font-size: 13px; margin-top: 4px;">
+        AI-Powered Swing Trade Scanner
+      </div>
+    </div>
+    <div class="header-meta">
+      <div>2026-03-31 13:37:09</div>
+      <div style="margin-top: 4px;">Model accuracy: 0.0% · 10 stocks scanned</div>
+    </div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Stocks Scanned</div>
+      <div class="stat-value blue">10</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Actionable Setups</div>
+      <div class="stat-value green">2</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Model Accuracy</div>
+      <div class="stat-value amber">0.0%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Scan Time</div>
+      <div class="stat-value">2.6s</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Base Win Rate</div>
+      <div class="stat-value">0.0%</div>
+    </div>
+  </div>
+
+  <!-- Top Picks -->
+  <div class="section-header">
+    Top Setups <span class="badge">2 found</span>
+  </div>
+  <div class="picks-grid" id="picksGrid"></div>
+
+  <!-- All Results Table -->
+  <div class="section-header" style="margin-top: 40px;">All Scanned Stocks</div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Price</th>
+          <th>Trend</th>
+          <th>Confluence</th>
+          <th>ML Prob</th>
+          <th>Combined</th>
+          <th>Verdict</th>
+          <th>Bull / Bear</th>
+        </tr>
+      </thead>
+      <tbody id="allTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Disclaimer -->
+  <div class="footer">
+    SwingEdge is a technical analysis tool for educational purposes only.
+    It does not constitute financial advice. All trading involves risk.
+    Past performance does not guarantee future results. Always do your own research.
+  </div>
+</div>
+
+<script>
+const picks = [{"ticker": "BHP.AX", "price": 50.68, "confluence_score": 59.3, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 59.3, "verdict": "BUY", "trend": "STRONG_UP", "bullish_signals": 5, "bearish_signals": 0, "entry": 50.26, "stop_loss": 48.18, "risk_pct": 4.14, "targets": [{"tier": 1, "price": 51.56, "method": "Conservative (nearest target)", "reward_per_share": 1.3, "rr_ratio": 0.62, "upside_pct": 2.59}, {"tier": 2, "price": 61.61, "method": "Base case (Fib/R:R target)", "reward_per_share": 11.35, "rr_ratio": 5.46, "upside_pct": 22.58}, {"tier": 3, "price": 65.84, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 15.58, "rr_ratio": 7.49, "upside_pct": 31.0}], "position_sizing": {"shares": 96, "dollar_risk": 200.0, "risk_per_share": 2.08, "position_value": 4824.96, "pct_of_account": 48.2, "account_size": 10000}, "indicators": {"trend": {"signal": 1.0, "trend": "STRONG_UP", "trend_score": "2", "ema50_slope": 0.169, "dist_ema20": 0.56, "detail": "Uptrend + price near EMA20 (+0.6%). Ideal pullback zone."}, "momentum": {"signal": 0.52, "rsi": 50.8, "rsi_zone": "NEUTRAL", "macd_cross": 1, "macd_hist": 0.0422, "stoch_k": 86.8, "divergence": "BULLISH", "detail": "RSI neutral at 50.8 | MACD bullish crossover \u2014 strong buy signal | RSI bullish divergence detected \u2014 reversal likely"}, "volatility": {"signal": 0.05, "bb_pctb": 0.528, "bb_width": 16.23, "atr": 1.38, "atr_pct": 2.73, "squeeze": false, "squeeze_fire": false, "detail": "Price mid-Bollinger range (%B: 0.53) | Moderate volatility (ATR 2.7%)"}, "volume": {"signal": 0.03, "vol_ratio": 0.28, "obv_slope": 1224909.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Below-average volume (0.3x) \u2014 weak conviction | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.35, "support_levels": [{"price": 40.94, "touches": 2, "strength": 2}, {"price": 46.21, "touches": 2, "strength": 2}, {"price": 39.43, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 51.56, "touches": 1, "strength": 1}, {"price": 58.28, "touches": 1, "strength": 1}, {"price": 55.42, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 55.4, "38%": 53.61, "50%": 52.17, "61%": 50.73, "78%": 48.68}, "fib_extension": {"100%": 58.28, "127%": 61.61, "161%": 65.84, "200%": 70.5}, "swing_high": 58.28, "swing_low": 46.06, "detail": "Nearest support: $40.94 (19.2% below) | Nearest resistance: $51.56 (1.7% above) | Price at Fib 61% retracement ($50.73)"}}, "details": ["[Trend] Uptrend + price near EMA20 (+0.6%). Ideal pullback zone.", "[Momentum] RSI neutral at 50.8 | MACD bullish crossover \u2014 strong buy signal | RSI bullish divergence detected \u2014 reversal likely", "[Volatility] Price mid-Bollinger range (%B: 0.53) | Moderate volatility (ATR 2.7%)", "[Volume] Below-average volume (0.3x) \u2014 weak conviction | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Nearest support: $40.94 (19.2% below) | Nearest resistance: $51.56 (1.7% above) | Price at Fib 61% retracement ($50.73)"], "raw_signals": {"trend_alignment": 1.0, "rsi_signal": 0.9, "macd_signal": 1.0, "bollinger_signal": 0.05, "volume_confirmation": 0.03, "support_resistance": 0.35, "fib_confluence": 0.8}}, {"ticker": "CBA.AX", "price": 170.15, "confluence_score": 28.1, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 28.1, "verdict": "LEAN_BULLISH", "trend": "UP", "bullish_signals": 3, "bearish_signals": 1, "entry": 170.15, "stop_loss": 166.58, "risk_pct": 2.1, "targets": [{"tier": 1, "price": 177.29, "method": "Conservative (nearest target)", "reward_per_share": 7.14, "rr_ratio": 2.0, "upside_pct": 4.2}, {"tier": 2, "price": 183.5, "method": "Base case (Fib/R:R target)", "reward_per_share": 13.35, "rr_ratio": 3.74, "upside_pct": 7.85}, {"tier": 3, "price": 188.5, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 18.35, "rr_ratio": 5.14, "upside_pct": 10.78}], "position_sizing": {"shares": 56, "dollar_risk": 200.0, "risk_per_share": 3.57, "position_value": 9528.4, "pct_of_account": 95.3, "account_size": 10000}, "indicators": {"trend": {"signal": 1.0, "trend": "UP", "trend_score": "1", "ema50_slope": 0.34, "dist_ema20": -1.39, "detail": "Uptrend + price near EMA20 (-1.4%). Ideal pullback zone."}, "momentum": {"signal": -0.1, "rsi": 46.0, "rsi_zone": "NEUTRAL", "macd_cross": 0, "macd_hist": -1.0061, "stoch_k": 24.7, "divergence": "NONE", "detail": "RSI neutral at 46.0 | MACD histogram expanding bearish"}, "volatility": {"signal": 0.25, "bb_pctb": 0.197, "bb_width": 5.55, "atr": 3.6, "atr_pct": 2.12, "squeeze": true, "squeeze_fire": false, "detail": "Bollinger %B: 0.20 | Squeeze ON \u2014 volatility compressing, breakout building | Moderate volatility (ATR 2.1%)"}, "volume": {"signal": -0.3, "vol_ratio": 0.28, "obv_slope": -429137.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Below-average volume (0.3x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.35, "support_levels": [{"price": 148.44, "touches": 2, "strength": 2}, {"price": 166.01, "touches": 2, "strength": 2}, {"price": 145.04, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 180.08, "touches": 2, "strength": 2}, {"price": 173.54, "touches": 1, "strength": 1}, {"price": 176.79, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 176.15, "38%": 174.03, "50%": 172.32, "61%": 170.62, "78%": 168.19}, "fib_extension": {"100%": 179.56, "127%": 183.5, "161%": 188.5, "200%": 194.03}, "swing_high": 179.56, "swing_low": 165.09, "detail": "Nearest support: $148.44 (12.8% below) | Nearest resistance: $180.08 (5.8% above) | Price at Fib 61% retracement ($170.62)"}}, "details": ["[Trend] Uptrend + price near EMA20 (-1.4%). Ideal pullback zone.", "[Momentum] RSI neutral at 46.0 | MACD histogram expanding bearish", "[Volatility] Bollinger %B: 0.20 | Squeeze ON \u2014 volatility compressing, breakout building | Moderate volatility (ATR 2.1%)", "[Volume] Below-average volume (0.3x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Nearest support: $148.44 (12.8% below) | Nearest resistance: $180.08 (5.8% above) | Price at Fib 61% retracement ($170.62)"], "raw_signals": {"trend_alignment": 1.0, "rsi_signal": 0.0, "macd_signal": -0.4, "bollinger_signal": 0.25, "volume_confirmation": -0.3, "support_resistance": 0.35, "fib_confluence": 0.8}}];
+const allResults = [{"ticker": "BHP.AX", "price": 50.68, "confluence_score": 59.3, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 59.3, "verdict": "BUY", "trend": "STRONG_UP", "bullish_signals": 5, "bearish_signals": 0, "entry": 50.26, "stop_loss": 48.18, "risk_pct": 4.14, "targets": [{"tier": 1, "price": 51.56, "method": "Conservative (nearest target)", "reward_per_share": 1.3, "rr_ratio": 0.62, "upside_pct": 2.59}, {"tier": 2, "price": 61.61, "method": "Base case (Fib/R:R target)", "reward_per_share": 11.35, "rr_ratio": 5.46, "upside_pct": 22.58}, {"tier": 3, "price": 65.84, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 15.58, "rr_ratio": 7.49, "upside_pct": 31.0}], "position_sizing": {"shares": 96, "dollar_risk": 200.0, "risk_per_share": 2.08, "position_value": 4824.96, "pct_of_account": 48.2, "account_size": 10000}, "indicators": {"trend": {"signal": 1.0, "trend": "STRONG_UP", "trend_score": "2", "ema50_slope": 0.169, "dist_ema20": 0.56, "detail": "Uptrend + price near EMA20 (+0.6%). Ideal pullback zone."}, "momentum": {"signal": 0.52, "rsi": 50.8, "rsi_zone": "NEUTRAL", "macd_cross": 1, "macd_hist": 0.0422, "stoch_k": 86.8, "divergence": "BULLISH", "detail": "RSI neutral at 50.8 | MACD bullish crossover \u2014 strong buy signal | RSI bullish divergence detected \u2014 reversal likely"}, "volatility": {"signal": 0.05, "bb_pctb": 0.528, "bb_width": 16.23, "atr": 1.38, "atr_pct": 2.73, "squeeze": false, "squeeze_fire": false, "detail": "Price mid-Bollinger range (%B: 0.53) | Moderate volatility (ATR 2.7%)"}, "volume": {"signal": 0.03, "vol_ratio": 0.28, "obv_slope": 1224909.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Below-average volume (0.3x) \u2014 weak conviction | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.35, "support_levels": [{"price": 40.94, "touches": 2, "strength": 2}, {"price": 46.21, "touches": 2, "strength": 2}, {"price": 39.43, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 51.56, "touches": 1, "strength": 1}, {"price": 58.28, "touches": 1, "strength": 1}, {"price": 55.42, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 55.4, "38%": 53.61, "50%": 52.17, "61%": 50.73, "78%": 48.68}, "fib_extension": {"100%": 58.28, "127%": 61.61, "161%": 65.84, "200%": 70.5}, "swing_high": 58.28, "swing_low": 46.06, "detail": "Nearest support: $40.94 (19.2% below) | Nearest resistance: $51.56 (1.7% above) | Price at Fib 61% retracement ($50.73)"}}, "details": ["[Trend] Uptrend + price near EMA20 (+0.6%). Ideal pullback zone.", "[Momentum] RSI neutral at 50.8 | MACD bullish crossover \u2014 strong buy signal | RSI bullish divergence detected \u2014 reversal likely", "[Volatility] Price mid-Bollinger range (%B: 0.53) | Moderate volatility (ATR 2.7%)", "[Volume] Below-average volume (0.3x) \u2014 weak conviction | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Nearest support: $40.94 (19.2% below) | Nearest resistance: $51.56 (1.7% above) | Price at Fib 61% retracement ($50.73)"], "raw_signals": {"trend_alignment": 1.0, "rsi_signal": 0.9, "macd_signal": 1.0, "bollinger_signal": 0.05, "volume_confirmation": 0.03, "support_resistance": 0.35, "fib_confluence": 0.8}}, {"ticker": "CBA.AX", "price": 170.15, "confluence_score": 28.1, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 28.1, "verdict": "LEAN_BULLISH", "trend": "UP", "bullish_signals": 3, "bearish_signals": 1, "entry": 170.15, "stop_loss": 166.58, "risk_pct": 2.1, "targets": [{"tier": 1, "price": 177.29, "method": "Conservative (nearest target)", "reward_per_share": 7.14, "rr_ratio": 2.0, "upside_pct": 4.2}, {"tier": 2, "price": 183.5, "method": "Base case (Fib/R:R target)", "reward_per_share": 13.35, "rr_ratio": 3.74, "upside_pct": 7.85}, {"tier": 3, "price": 188.5, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 18.35, "rr_ratio": 5.14, "upside_pct": 10.78}], "position_sizing": {"shares": 56, "dollar_risk": 200.0, "risk_per_share": 3.57, "position_value": 9528.4, "pct_of_account": 95.3, "account_size": 10000}, "indicators": {"trend": {"signal": 1.0, "trend": "UP", "trend_score": "1", "ema50_slope": 0.34, "dist_ema20": -1.39, "detail": "Uptrend + price near EMA20 (-1.4%). Ideal pullback zone."}, "momentum": {"signal": -0.1, "rsi": 46.0, "rsi_zone": "NEUTRAL", "macd_cross": 0, "macd_hist": -1.0061, "stoch_k": 24.7, "divergence": "NONE", "detail": "RSI neutral at 46.0 | MACD histogram expanding bearish"}, "volatility": {"signal": 0.25, "bb_pctb": 0.197, "bb_width": 5.55, "atr": 3.6, "atr_pct": 2.12, "squeeze": true, "squeeze_fire": false, "detail": "Bollinger %B: 0.20 | Squeeze ON \u2014 volatility compressing, breakout building | Moderate volatility (ATR 2.1%)"}, "volume": {"signal": -0.3, "vol_ratio": 0.28, "obv_slope": -429137.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Below-average volume (0.3x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.35, "support_levels": [{"price": 148.44, "touches": 2, "strength": 2}, {"price": 166.01, "touches": 2, "strength": 2}, {"price": 145.04, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 180.08, "touches": 2, "strength": 2}, {"price": 173.54, "touches": 1, "strength": 1}, {"price": 176.79, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 176.15, "38%": 174.03, "50%": 172.32, "61%": 170.62, "78%": 168.19}, "fib_extension": {"100%": 179.56, "127%": 183.5, "161%": 188.5, "200%": 194.03}, "swing_high": 179.56, "swing_low": 165.09, "detail": "Nearest support: $148.44 (12.8% below) | Nearest resistance: $180.08 (5.8% above) | Price at Fib 61% retracement ($170.62)"}}, "details": ["[Trend] Uptrend + price near EMA20 (-1.4%). Ideal pullback zone.", "[Momentum] RSI neutral at 46.0 | MACD histogram expanding bearish", "[Volatility] Bollinger %B: 0.20 | Squeeze ON \u2014 volatility compressing, breakout building | Moderate volatility (ATR 2.1%)", "[Volume] Below-average volume (0.3x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Nearest support: $148.44 (12.8% below) | Nearest resistance: $180.08 (5.8% above) | Price at Fib 61% retracement ($170.62)"], "raw_signals": {"trend_alignment": 1.0, "rsi_signal": 0.0, "macd_signal": -0.4, "bollinger_signal": 0.25, "volume_confirmation": -0.3, "support_resistance": 0.35, "fib_confluence": 0.8}}, {"ticker": "MSFT", "price": 358.96, "confluence_score": 4.9, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 4.9, "verdict": "NEUTRAL", "trend": "STRONG_DOWN", "bullish_signals": 3, "bearish_signals": 2, "entry": 358.96, "stop_loss": 354.5, "risk_pct": 1.24, "targets": [{"tier": 1, "price": 367.88, "method": "Conservative (nearest target)", "reward_per_share": 8.92, "rr_ratio": 2.0, "upside_pct": 2.48}, {"tier": 2, "price": 413.05, "method": "Base case (Fib/R:R target)", "reward_per_share": 54.09, "rr_ratio": 12.13, "upside_pct": 15.07}, {"tier": 3, "price": 425.86, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 66.9, "rr_ratio": 15.0, "upside_pct": 18.64}], "position_sizing": {"shares": 44, "dollar_risk": 200.0, "risk_per_share": 4.46, "position_value": 15794.24, "pct_of_account": 157.9, "account_size": 10000}, "indicators": {"trend": {"signal": -1.0, "trend": "STRONG_DOWN", "trend_score": "-2", "ema50_slope": -2.298, "dist_ema20": -6.75, "detail": "Downtrend. Avoid longs. EMA50 slope: -2.30%"}, "momentum": {"signal": 0.3, "rsi": 24.8, "rsi_zone": "OVERSOLD", "macd_cross": 0, "macd_hist": -2.9811, "stoch_k": 5.1, "divergence": "NONE", "detail": "RSI oversold at 24.8 \u2014 bounce potential | MACD histogram expanding bearish | Stochastic oversold + turning up (5.1)"}, "volatility": {"signal": 0.4, "bb_pctb": 0.045, "bb_width": 17.92, "atr": 8.75, "atr_pct": 2.44, "squeeze": false, "squeeze_fire": false, "detail": "Price at lower Bollinger Band (%B: 0.04) \u2014 oversold bounce zone | Moderate volatility (ATR 2.4%)"}, "volume": {"signal": 0.13, "vol_ratio": 1.24, "obv_slope": -23144168.0, "vol_confirm": "CONFIRMED_UP", "vol_surge": false, "detail": "Above-average volume (1.2x) | OBV trending down \u2014 distribution (selling pressure) | Price up + volume up = healthy move"}, "levels": {"signal": 0.8, "support_levels": [{"price": 356.28, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 486.57, "touches": 3, "strength": 3}, {"price": 413.05, "touches": 1, "strength": 1}, {"price": 422.72, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 389.11, "38%": 393.68, "50%": 397.38, "61%": 401.08, "78%": 406.34}, "fib_extension": {"100%": 381.71, "127%": 373.19, "161%": 362.34, "200%": 350.37}, "swing_high": 413.05, "swing_low": 381.71, "detail": "Price near support $356.28 (0.7% away) | Nearest resistance: $486.57 (35.5% above)"}}, "details": ["[Trend] Downtrend. Avoid longs. EMA50 slope: -2.30%", "[Momentum] RSI oversold at 24.8 \u2014 bounce potential | MACD histogram expanding bearish | Stochastic oversold + turning up (5.1)", "[Volatility] Price at lower Bollinger Band (%B: 0.04) \u2014 oversold bounce zone | Moderate volatility (ATR 2.4%)", "[Volume] Above-average volume (1.2x) | OBV trending down \u2014 distribution (selling pressure) | Price up + volume up = healthy move", "[Levels] Price near support $356.28 (0.7% away) | Nearest resistance: $486.57 (35.5% above)"], "raw_signals": {"trend_alignment": -1.0, "rsi_signal": 0.7, "macd_signal": -0.4, "bollinger_signal": 0.4, "volume_confirmation": 0.13, "support_resistance": 0.8, "fib_confluence": 0.0}}, {"ticker": "JPM", "price": 283.77, "confluence_score": 4.5, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 4.5, "verdict": "NEUTRAL", "trend": "STRONG_DOWN", "bullish_signals": 3, "bearish_signals": 1, "entry": 283.77, "stop_loss": 277.7, "risk_pct": 2.14, "targets": [{"tier": 1, "price": 295.91, "method": "Conservative (nearest target)", "reward_per_share": 12.14, "rr_ratio": 2.0, "upside_pct": 4.28}, {"tier": 2, "price": 320.8, "method": "Base case (Fib/R:R target)", "reward_per_share": 37.03, "rr_ratio": 6.1, "upside_pct": 13.05}, {"tier": 3, "price": 330.42, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 46.65, "rr_ratio": 7.69, "upside_pct": 16.44}], "position_sizing": {"shares": 32, "dollar_risk": 200.0, "risk_per_share": 6.07, "position_value": 9080.64, "pct_of_account": 90.8, "account_size": 10000}, "indicators": {"trend": {"signal": -1.0, "trend": "STRONG_DOWN", "trend_score": "-2", "ema50_slope": -0.663, "dist_ema20": -2.42, "detail": "Downtrend. Avoid longs. EMA50 slope: -0.66%"}, "momentum": {"signal": 0.22, "rsi": 38.5, "rsi_zone": "NEUTRAL", "macd_cross": 0, "macd_hist": 0.4393, "stoch_k": 25.2, "divergence": "BULLISH", "detail": "RSI at 38.5 | MACD histogram: 0.439 | RSI bullish divergence detected \u2014 reversal likely"}, "volatility": {"signal": 0.0, "bb_pctb": 0.221, "bb_width": 6.89, "atr": 7.11, "atr_pct": 2.5, "squeeze": false, "squeeze_fire": false, "detail": "Bollinger %B: 0.22 | Moderate volatility (ATR 2.5%)"}, "volume": {"signal": 0.03, "vol_ratio": 0.52, "obv_slope": 2014881.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Below-average volume (0.5x) \u2014 weak conviction | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.4, "support_levels": [{"price": 279.1, "touches": 1, "strength": 1}, {"price": 279.1, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 310.72, "touches": 1, "strength": 1}, {"price": 320.8, "touches": 1, "strength": 1}, {"price": 326.4, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 290.26, "38%": 297.17, "50%": 302.75, "61%": 308.33, "78%": 316.28}, "fib_extension": {"100%": 279.1, "127%": 266.23, "161%": 249.87, "200%": 231.8}, "swing_high": 326.4, "swing_low": 279.1, "detail": "Support at $279.1 (1.6% below) | Nearest resistance: $310.72 (9.5% above)"}}, "details": ["[Trend] Downtrend. Avoid longs. EMA50 slope: -0.66%", "[Momentum] RSI at 38.5 | MACD histogram: 0.439 | RSI bullish divergence detected \u2014 reversal likely", "[Volatility] Bollinger %B: 0.22 | Moderate volatility (ATR 2.5%)", "[Volume] Below-average volume (0.5x) \u2014 weak conviction | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Support at $279.1 (1.6% below) | Nearest resistance: $310.72 (9.5% above)"], "raw_signals": {"trend_alignment": -1.0, "rsi_signal": 0.9, "macd_signal": 0.4, "bollinger_signal": 0.0, "volume_confirmation": 0.03, "support_resistance": 0.4, "fib_confluence": 0.0}}, {"ticker": "GOOGL", "price": 273.5, "confluence_score": 3.6, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 3.6, "verdict": "NEUTRAL", "trend": "SIDEWAYS", "bullish_signals": 2, "bearish_signals": 1, "entry": 273.5, "stop_loss": 262.05, "risk_pct": 4.19, "targets": [{"tier": 1, "price": 291.19, "method": "Conservative (nearest target)", "reward_per_share": 17.69, "rr_ratio": 1.54, "upside_pct": 6.47}, {"tier": 2, "price": 312.47, "method": "Base case (Fib/R:R target)", "reward_per_share": 38.97, "rr_ratio": 3.4, "upside_pct": 14.25}, {"tier": 3, "price": 321.11, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 47.61, "rr_ratio": 4.16, "upside_pct": 17.41}], "position_sizing": {"shares": 17, "dollar_risk": 200.0, "risk_per_share": 11.45, "position_value": 4649.5, "pct_of_account": 46.5, "account_size": 10000}, "indicators": {"trend": {"signal": -0.3, "trend": "SIDEWAYS", "trend_score": "0", "ema50_slope": -1.658, "dist_ema20": -7.8, "detail": "Sideways with downward EMA drift. Caution."}, "momentum": {"signal": 0.1, "rsi": 24.8, "rsi_zone": "OVERSOLD", "macd_cross": 0, "macd_hist": -2.9596, "stoch_k": 3.4, "divergence": "NONE", "detail": "RSI oversold at 24.8 \u2014 bounce potential | MACD histogram expanding bearish"}, "volatility": {"signal": 0.4, "bb_pctb": -0.071, "bb_width": 14.87, "atr": 7.63, "atr_pct": 2.79, "squeeze": false, "squeeze_fire": false, "detail": "Price at lower Bollinger Band (%B: -0.07) \u2014 oversold bounce zone | Moderate volatility (ATR 2.8%)"}, "volume": {"signal": 0.03, "vol_ratio": 1.14, "obv_slope": -16501709.0, "vol_confirm": "WEAK_DOWN", "vol_surge": false, "detail": "Above-average volume (1.1x) | OBV trending down \u2014 distribution (selling pressure) | Price down but volume declining \u2014 sellers exhausting"}, "levels": {"signal": 0.0, "support_levels": [{"price": 235.52, "touches": 1, "strength": 1}, {"price": 270.33, "touches": 1, "strength": 1}, {"price": 272.11, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 291.19, "touches": 1, "strength": 1}, {"price": 312.47, "touches": 1, "strength": 1}, {"price": 319.3, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 298.42, "38%": 301.1, "50%": 303.27, "61%": 305.45, "78%": 308.53}, "fib_extension": {"100%": 294.08, "127%": 289.08, "161%": 282.71, "200%": 275.69}, "swing_high": 312.47, "swing_low": 294.08, "detail": "Nearest support: $235.52 (13.9% below) | Nearest resistance: $291.19 (6.5% above)"}}, "details": ["[Trend] Sideways with downward EMA drift. Caution.", "[Momentum] RSI oversold at 24.8 \u2014 bounce potential | MACD histogram expanding bearish", "[Volatility] Price at lower Bollinger Band (%B: -0.07) \u2014 oversold bounce zone | Moderate volatility (ATR 2.8%)", "[Volume] Above-average volume (1.1x) | OBV trending down \u2014 distribution (selling pressure) | Price down but volume declining \u2014 sellers exhausting", "[Levels] Nearest support: $235.52 (13.9% below) | Nearest resistance: $291.19 (6.5% above)"], "raw_signals": {"trend_alignment": -0.3, "rsi_signal": 0.7, "macd_signal": -0.4, "bollinger_signal": 0.4, "volume_confirmation": 0.03, "support_resistance": 0.0, "fib_confluence": 0.0}}, {"ticker": "NVDA", "price": 165.17, "confluence_score": 3.4, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 3.4, "verdict": "NEUTRAL", "trend": "STRONG_DOWN", "bullish_signals": 3, "bearish_signals": 2, "entry": 165.17, "stop_loss": 163.45, "risk_pct": 1.04, "targets": [{"tier": 1, "price": 168.61, "method": "Conservative (nearest target)", "reward_per_share": 3.44, "rr_ratio": 2.0, "upside_pct": 2.08}, {"tier": 2, "price": 189.1, "method": "Base case (Fib/R:R target)", "reward_per_share": 23.93, "rr_ratio": 13.91, "upside_pct": 14.49}, {"tier": 3, "price": 190.04, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 24.87, "rr_ratio": 14.46, "upside_pct": 15.06}], "position_sizing": {"shares": 116, "dollar_risk": 200.0, "risk_per_share": 1.72, "position_value": 19159.72, "pct_of_account": 191.6, "account_size": 10000}, "indicators": {"trend": {"signal": -1.0, "trend": "STRONG_DOWN", "trend_score": "-2", "ema50_slope": -1.205, "dist_ema20": -6.83, "detail": "Downtrend. Avoid longs. EMA50 slope: -1.21%"}, "momentum": {"signal": 0.3, "rsi": 34.0, "rsi_zone": "OVERSOLD", "macd_cross": 0, "macd_hist": -1.4279, "stoch_k": 3.7, "divergence": "NONE", "detail": "RSI oversold at 34.0 \u2014 bounce potential | MACD histogram expanding bearish | Stochastic oversold + turning up (3.7)"}, "volatility": {"signal": 0.4, "bb_pctb": -0.084, "bb_width": 12.85, "atr": 5.56, "atr_pct": 3.37, "squeeze": false, "squeeze_fire": false, "detail": "Price at lower Bollinger Band (%B: -0.08) \u2014 oversold bounce zone | Moderate volatility (ATR 3.4%)"}, "volume": {"signal": 0.03, "vol_ratio": 1.02, "obv_slope": -80658852.0, "vol_confirm": "WEAK_DOWN", "vol_surge": false, "detail": "Above-average volume (1.0x) | OBV trending down \u2014 distribution (selling pressure) | Price down but volume declining \u2014 sellers exhausting"}, "levels": {"signal": 0.8, "support_levels": [{"price": 164.27, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 194.67, "touches": 5, "strength": 5}, {"price": 189.1, "touches": 3, "strength": 3}, {"price": 197.62, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 177.99, "38%": 180.07, "50%": 181.76, "61%": 183.44, "78%": 185.83}, "fib_extension": {"100%": 174.63, "127%": 170.75, "161%": 165.82, "200%": 160.38}, "swing_high": 188.88, "swing_low": 174.63, "detail": "Price near support $164.27 (0.5% away) | Nearest resistance: $194.67 (17.9% above)"}}, "details": ["[Trend] Downtrend. Avoid longs. EMA50 slope: -1.21%", "[Momentum] RSI oversold at 34.0 \u2014 bounce potential | MACD histogram expanding bearish | Stochastic oversold + turning up (3.7)", "[Volatility] Price at lower Bollinger Band (%B: -0.08) \u2014 oversold bounce zone | Moderate volatility (ATR 3.4%)", "[Volume] Above-average volume (1.0x) | OBV trending down \u2014 distribution (selling pressure) | Price down but volume declining \u2014 sellers exhausting", "[Levels] Price near support $164.27 (0.5% away) | Nearest resistance: $194.67 (17.9% above)"], "raw_signals": {"trend_alignment": -1.0, "rsi_signal": 0.7, "macd_signal": -0.4, "bollinger_signal": 0.4, "volume_confirmation": 0.03, "support_resistance": 0.8, "fib_confluence": 0.0}}, {"ticker": "XOM", "price": 171.47, "confluence_score": 2.6, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 2.6, "verdict": "NEUTRAL", "trend": "STRONG_UP", "bullish_signals": 2, "bearish_signals": 1, "entry": 171.47, "stop_loss": 165.05, "risk_pct": 3.74, "targets": [{"tier": 1, "price": 176.4, "method": "Conservative (nearest target)", "reward_per_share": 4.93, "rr_ratio": 0.77, "upside_pct": 2.88}, {"tier": 2, "price": 187.52, "method": "Base case (Fib/R:R target)", "reward_per_share": 16.05, "rr_ratio": 2.5, "upside_pct": 9.36}, {"tier": 3, "price": 193.94, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 22.47, "rr_ratio": 3.5, "upside_pct": 13.1}], "position_sizing": {"shares": 31, "dollar_risk": 200.0, "risk_per_share": 6.42, "position_value": 5315.57, "pct_of_account": 53.2, "account_size": 10000}, "indicators": {"trend": {"signal": 0.4, "trend": "STRONG_UP", "trend_score": "2", "ema50_slope": 2.723, "dist_ema20": 7.57, "detail": "Uptrend but stretched +7.6% above EMA20. Wait for pullback."}, "momentum": {"signal": -0.23, "rsi": 76.7, "rsi_zone": "OVERBOUGHT", "macd_cross": 0, "macd_hist": 1.0734, "stoch_k": 82.9, "divergence": "NONE", "detail": "RSI overbought at 76.7 \u2014 exhaustion risk | MACD histogram expanding bullish | Stochastic overbought + turning down (82.9)"}, "volatility": {"signal": -0.3, "bb_pctb": 0.997, "bb_width": 17.67, "atr": 4.28, "atr_pct": 2.49, "squeeze": false, "squeeze_fire": false, "detail": "Price at upper Bollinger Band (%B: 1.00) \u2014 overextended | Moderate volatility (ATR 2.5%)"}, "volume": {"signal": 0.17, "vol_ratio": 1.22, "obv_slope": 20486385.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Above-average volume (1.2x) | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.0, "support_levels": [{"price": 113.64, "touches": 2, "strength": 2}, {"price": 108.71, "touches": 1, "strength": 1}, {"price": 110.8, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 176.4, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 156.79, "38%": 155.05, "50%": 153.64, "61%": 152.22, "78%": 150.22}, "fib_extension": {"100%": 159.61, "127%": 162.86, "161%": 167.0, "200%": 171.56}, "swing_high": 159.61, "swing_low": 147.66, "detail": "Nearest support: $113.64 (33.7% below) | Nearest resistance: $176.4 (2.9% above)"}}, "details": ["[Trend] Uptrend but stretched +7.6% above EMA20. Wait for pullback.", "[Momentum] RSI overbought at 76.7 \u2014 exhaustion risk | MACD histogram expanding bullish | Stochastic overbought + turning down (82.9)", "[Volatility] Price at upper Bollinger Band (%B: 1.00) \u2014 overextended | Moderate volatility (ATR 2.5%)", "[Volume] Above-average volume (1.2x) | OBV trending up \u2014 accumulation (buying pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Nearest support: $113.64 (33.7% below) | Nearest resistance: $176.4 (2.9% above)"], "raw_signals": {"trend_alignment": 0.4, "rsi_signal": -0.7, "macd_signal": 0.4, "bollinger_signal": -0.3, "volume_confirmation": 0.17, "support_resistance": 0.0, "fib_confluence": 0.0}}, {"ticker": "TSLA", "price": 355.28, "confluence_score": 0.0, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": 0.0, "verdict": "NEUTRAL", "trend": "STRONG_DOWN", "bullish_signals": 3, "bearish_signals": 2, "entry": 355.28, "stop_loss": 334.88, "risk_pct": 5.74, "targets": [{"tier": 1, "price": 389.28, "method": "Conservative (nearest target)", "reward_per_share": 34.0, "rr_ratio": 1.67, "upside_pct": 9.57}, {"tier": 2, "price": 436.35, "method": "Base case (Fib/R:R target)", "reward_per_share": 81.07, "rr_ratio": 3.97, "upside_pct": 22.82}, {"tier": 3, "price": 449.44, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 94.16, "rr_ratio": 4.62, "upside_pct": 26.5}], "position_sizing": {"shares": 9, "dollar_risk": 200.0, "risk_per_share": 20.4, "position_value": 3197.52, "pct_of_account": 32.0, "account_size": 10000}, "indicators": {"trend": {"signal": -1.0, "trend": "STRONG_DOWN", "trend_score": "-2", "ema50_slope": -1.754, "dist_ema20": -7.88, "detail": "Downtrend. Avoid longs. EMA50 slope: -1.75%"}, "momentum": {"signal": 0.1, "rsi": 31.7, "rsi_zone": "OVERSOLD", "macd_cross": 0, "macd_hist": -2.4959, "stoch_k": 4.9, "divergence": "NONE", "detail": "RSI oversold at 31.7 \u2014 bounce potential | MACD histogram expanding bearish"}, "volatility": {"signal": 0.4, "bb_pctb": -0.058, "bb_width": 15.26, "atr": 13.6, "atr_pct": 3.83, "squeeze": false, "squeeze_fire": false, "detail": "Price at lower Bollinger Band (%B: -0.06) \u2014 oversold bounce zone | Moderate volatility (ATR 3.8%)"}, "volume": {"signal": -0.2, "vol_ratio": 1.05, "obv_slope": -7917703.0, "vol_confirm": "CONFIRMED_DOWN", "vol_surge": false, "detail": "Above-average volume (1.0x) | OBV trending down \u2014 distribution (selling pressure) | Price down + volume up = strong selling"}, "levels": {"signal": 0.8, "support_levels": [{"price": 352.14, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 418.36, "touches": 2, "strength": 2}, {"price": 436.35, "touches": 1, "strength": 1}, {"price": 452.43, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 389.66, "38%": 394.76, "50%": 398.89, "61%": 403.02, "78%": 408.89}, "fib_extension": {"100%": 381.4, "127%": 371.89, "161%": 359.78, "200%": 346.42}, "swing_high": 416.38, "swing_low": 381.4, "detail": "Price near support $352.14 (0.9% away) | Nearest resistance: $418.36 (17.8% above)"}}, "details": ["[Trend] Downtrend. Avoid longs. EMA50 slope: -1.75%", "[Momentum] RSI oversold at 31.7 \u2014 bounce potential | MACD histogram expanding bearish", "[Volatility] Price at lower Bollinger Band (%B: -0.06) \u2014 oversold bounce zone | Moderate volatility (ATR 3.8%)", "[Volume] Above-average volume (1.0x) | OBV trending down \u2014 distribution (selling pressure) | Price down + volume up = strong selling", "[Levels] Price near support $352.14 (0.9% away) | Nearest resistance: $418.36 (17.8% above)"], "raw_signals": {"trend_alignment": -1.0, "rsi_signal": 0.7, "macd_signal": -0.4, "bollinger_signal": 0.4, "volume_confirmation": -0.2, "support_resistance": 0.8, "fib_confluence": 0.0}}, {"ticker": "AAPL", "price": 246.63, "confluence_score": -8.5, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": -8.5, "verdict": "NEUTRAL", "trend": "STRONG_DOWN", "bullish_signals": 1, "bearish_signals": 2, "entry": 246.63, "stop_loss": 238.24, "risk_pct": 3.4, "targets": [{"tier": 1, "price": 260.61, "method": "Conservative (nearest target)", "reward_per_share": 13.98, "rr_ratio": 1.67, "upside_pct": 5.67}, {"tier": 2, "price": 280.65, "method": "Base case (Fib/R:R target)", "reward_per_share": 34.02, "rr_ratio": 4.05, "upside_pct": 13.79}, {"tier": 3, "price": 289.07, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 42.44, "rr_ratio": 5.06, "upside_pct": 17.21}], "position_sizing": {"shares": 23, "dollar_risk": 200.0, "risk_per_share": 8.39, "position_value": 5672.49, "pct_of_account": 56.7, "account_size": 10000}, "indicators": {"trend": {"signal": -1.0, "trend": "STRONG_DOWN", "trend_score": "-2", "ema50_slope": -0.739, "dist_ema20": -2.96, "detail": "Downtrend. Avoid longs. EMA50 slope: -0.74%"}, "momentum": {"signal": -0.17, "rsi": 35.6, "rsi_zone": "NEUTRAL", "macd_cross": 0, "macd_hist": -0.3246, "stoch_k": 6.7, "divergence": "NONE", "detail": "RSI at 35.6 | MACD histogram expanding bearish"}, "volatility": {"signal": 0.0, "bb_pctb": 0.131, "bb_width": 8.35, "atr": 5.59, "atr_pct": 2.27, "squeeze": false, "squeeze_fire": false, "detail": "Bollinger %B: 0.13 | Moderate volatility (ATR 2.3%)"}, "volume": {"signal": -0.1, "vol_ratio": 0.95, "obv_slope": -1103954.0, "vol_confirm": "WEAK_DOWN", "vol_surge": false, "detail": "Below-average volume (0.9x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price down but volume declining \u2014 sellers exhausting"}, "levels": {"signal": 0.8, "support_levels": [{"price": 244.24, "touches": 3, "strength": 3}, {"price": 245.51, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 277.36, "touches": 5, "strength": 5}, {"price": 280.65, "touches": 1, "strength": 1}, {"price": 288.35, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 253.11, "38%": 257.5, "50%": 261.05, "61%": 264.61, "78%": 269.67}, "fib_extension": {"100%": 246.0, "127%": 237.81, "161%": 227.39, "200%": 215.89}, "swing_high": 276.11, "swing_low": 246.0, "detail": "Price near support $244.24 (1.0% away) | Nearest resistance: $277.36 (12.5% above)"}}, "details": ["[Trend] Downtrend. Avoid longs. EMA50 slope: -0.74%", "[Momentum] RSI at 35.6 | MACD histogram expanding bearish", "[Volatility] Bollinger %B: 0.13 | Moderate volatility (ATR 2.3%)", "[Volume] Below-average volume (0.9x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price down but volume declining \u2014 sellers exhausting", "[Levels] Price near support $244.24 (1.0% away) | Nearest resistance: $277.36 (12.5% above)"], "raw_signals": {"trend_alignment": -1.0, "rsi_signal": 0.3, "macd_signal": -0.4, "bollinger_signal": 0.0, "volume_confirmation": -0.1, "support_resistance": 0.8, "fib_confluence": 0.0}}, {"ticker": "AMZN", "price": 200.95, "confluence_score": -13.0, "ml_probability": 0.5, "ml_confidence": "N/A", "combined_score": -13.0, "verdict": "LEAN_BEARISH", "trend": "STRONG_DOWN", "bullish_signals": 2, "bearish_signals": 2, "entry": 200.95, "stop_loss": 198.46, "risk_pct": 1.24, "targets": [{"tier": 1, "price": 205.93, "method": "Conservative (nearest target)", "reward_per_share": 4.98, "rr_ratio": 2.0, "upside_pct": 2.48}, {"tier": 2, "price": 220.47, "method": "Base case (Fib/R:R target)", "reward_per_share": 19.52, "rr_ratio": 7.84, "upside_pct": 9.71}, {"tier": 3, "price": 227.08, "method": "Stretch (Fib extension/momentum)", "reward_per_share": 26.13, "rr_ratio": 10.49, "upside_pct": 13.0}], "position_sizing": {"shares": 80, "dollar_risk": 200.0, "risk_per_share": 2.49, "position_value": 16076.0, "pct_of_account": 160.8, "account_size": 10000}, "indicators": {"trend": {"signal": -1.0, "trend": "STRONG_DOWN", "trend_score": "-2", "ema50_slope": -0.976, "dist_ema20": -3.76, "detail": "Downtrend. Avoid longs. EMA50 slope: -0.98%"}, "momentum": {"signal": -0.17, "rsi": 39.8, "rsi_zone": "NEUTRAL", "macd_cross": 0, "macd_hist": -0.58, "stoch_k": 10.1, "divergence": "NONE", "detail": "RSI at 39.8 | MACD histogram expanding bearish"}, "volatility": {"signal": 0.4, "bb_pctb": 0.025, "bb_width": 9.23, "atr": 5.7, "atr_pct": 2.84, "squeeze": false, "squeeze_fire": false, "detail": "Price at lower Bollinger Band (%B: 0.03) \u2014 oversold bounce zone | Moderate volatility (ATR 2.8%)"}, "volume": {"signal": -0.3, "vol_ratio": 0.95, "obv_slope": -16378676.0, "vol_confirm": "WEAK_UP", "vol_surge": false, "detail": "Below-average volume (0.9x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price up but volume declining \u2014 suspect rally"}, "levels": {"signal": 0.4, "support_levels": [{"price": 196.0, "touches": 1, "strength": 1}, {"price": 199.14, "touches": 1, "strength": 1}], "resistance_levels": [{"price": 248.36, "touches": 2, "strength": 2}, {"price": 220.47, "touches": 1, "strength": 1}, {"price": 228.25, "touches": 1, "strength": 1}], "fib_retracement": {"23%": 206.73, "38%": 209.35, "50%": 211.47, "61%": 213.6, "78%": 216.62}, "fib_extension": {"100%": 202.48, "127%": 197.59, "161%": 191.36, "200%": 184.49}, "swing_high": 220.47, "swing_low": 202.48, "detail": "Support at $196.0 (2.5% below) | Nearest resistance: $248.36 (23.6% above)"}}, "details": ["[Trend] Downtrend. Avoid longs. EMA50 slope: -0.98%", "[Momentum] RSI at 39.8 | MACD histogram expanding bearish", "[Volatility] Price at lower Bollinger Band (%B: 0.03) \u2014 oversold bounce zone | Moderate volatility (ATR 2.8%)", "[Volume] Below-average volume (0.9x) \u2014 weak conviction | OBV trending down \u2014 distribution (selling pressure) | Price up but volume declining \u2014 suspect rally", "[Levels] Support at $196.0 (2.5% below) | Nearest resistance: $248.36 (23.6% above)"], "raw_signals": {"trend_alignment": -1.0, "rsi_signal": 0.3, "macd_signal": -0.4, "bollinger_signal": 0.4, "volume_confirmation": -0.3, "support_resistance": 0.4, "fib_confluence": 0.0}}];
+
+// Render top picks
+const picksGrid = document.getElementById('picksGrid');
+picks.forEach((pick, idx) => {
+  const verdictClass = pick.verdict.includes('BUY') ? 'verdict-buy' :
+                        pick.verdict.includes('LEAN_BULLISH') ? 'verdict-lean' :
+                        pick.verdict.includes('SELL') ? 'verdict-sell' : 'verdict-neutral';
+
+  const targetsHTML = (pick.targets || []).map(t =>
+    `<div class="trade-row">
+      <span class="label">Target ${t.tier}</span>
+      <span class="value green">$${t.price} (+${t.upside_pct}%)</span>
+    </div>`
+  ).join('');
+
+  const signalsHTML = Object.entries(pick.raw_signals || {}).map(([name, val]) => {
+    const pct = Math.abs(val) * 50;
+    const cls = val >= 0 ? 'positive' : 'negative';
+    const color = val >= 0 ? 'var(--green)' : 'var(--red)';
+    return `<div class="signal-row">
+      <span class="signal-name">${name.replace(/_/g, ' ')}</span>
+      <div class="signal-bar-container">
+        <div class="signal-bar ${cls}" style="width: ${pct}%;"></div>
+      </div>
+      <span class="signal-val" style="color: ${color}">${val > 0 ? '+' : ''}${val.toFixed(2)}</span>
+    </div>`;
+  }).join('');
+
+  const detailsHTML = (pick.details || []).map(d => {
+    const parts = d.match(/\[(.+?)\] (.+)/);
+    if (parts) return `<div class="analysis-item"><strong>${parts[1]}:</strong> ${parts[2]}</div>`;
+    return `<div class="analysis-item">${d}</div>`;
+  }).join('');
+
+  const sizing = pick.position_sizing || {};
+
+  picksGrid.innerHTML += `
+    <div class="pick-card">
+      <div class="pick-card-header">
+        <div style="display:flex;align-items:center;">
+          <span class="pick-rank">${idx + 1}</span>
+          <span class="pick-ticker">${pick.ticker}</span>
+          <span class="pick-price" style="margin-left:12px;">$${pick.price}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-family:'JetBrains Mono';font-size:14px;color:${pick.combined_score >= 40 ? 'var(--green)' : pick.combined_score >= 10 ? 'var(--amber)' : 'var(--red)'}">${pick.combined_score.toFixed(1)}</span>
+          <span class="pick-verdict ${verdictClass}">${pick.verdict.replace(/_/g, ' ')}</span>
+        </div>
+      </div>
+      <div class="pick-body">
+        <div class="pick-grid">
+          <div class="trade-plan">
+            <h4>Trade Plan</h4>
+            <div class="trade-row"><span class="label">Entry</span><span class="value">$${pick.entry}</span></div>
+            <div class="trade-row"><span class="label">Stop Loss</span><span class="value red">$${pick.stop_loss} (${pick.risk_pct}%)</span></div>
+            ${targetsHTML}
+          </div>
+          <div class="trade-plan">
+            <h4>Position Sizing</h4>
+            <div class="trade-row"><span class="label">Shares</span><span class="value">${sizing.shares || 0}</span></div>
+            <div class="trade-row"><span class="label">Position</span><span class="value">$${(sizing.position_value || 0).toLocaleString()}</span></div>
+            <div class="trade-row"><span class="label">Risk</span><span class="value red">$${sizing.dollar_risk || 0}</span></div>
+            <div class="trade-row"><span class="label">% of Account</span><span class="value">${sizing.pct_of_account || 0}%</span></div>
+          </div>
+          <div class="trade-plan">
+            <h4>Signals (${pick.bullish_signals} bull / ${pick.bearish_signals} bear)</h4>
+            ${signalsHTML}
+          </div>
+        </div>
+        <div class="analysis-list">
+          ${detailsHTML}
+        </div>
+      </div>
+    </div>
+  `;
+});
+
+// Render all results table
+const tbody = document.getElementById('allTable');
+allResults.sort((a, b) => b.combined_score - a.combined_score);
+allResults.forEach(r => {
+  const scoreColor = r.combined_score >= 40 ? 'var(--green)' :
+                      r.combined_score >= 10 ? 'var(--amber)' :
+                      r.combined_score >= -10 ? 'var(--text-dim)' : 'var(--red)';
+  const scoreBg = r.combined_score >= 40 ? 'var(--green-bg)' :
+                   r.combined_score >= 10 ? 'var(--amber-bg)' :
+                   r.combined_score >= -10 ? 'var(--bg-elevated)' : 'var(--red-bg)';
+  const verdictColor = r.verdict.includes('BUY') ? 'var(--green)' :
+                        r.verdict.includes('BULLISH') ? 'var(--amber)' :
+                        r.verdict.includes('SELL') ? 'var(--red)' : 'var(--text-dim)';
+  const trendColor = r.trend.includes('UP') ? 'var(--green)' :
+                      r.trend.includes('DOWN') ? 'var(--red)' : 'var(--text-dim)';
+
+  tbody.innerHTML += `<tr>
+    <td style="font-weight:600;color:var(--text)">${r.ticker}</td>
+    <td>$${r.price}</td>
+    <td style="color:${trendColor}">${r.trend}</td>
+    <td>${r.confluence_score.toFixed(1)}</td>
+    <td>${(r.ml_probability * 100).toFixed(0)}%</td>
+    <td><span class="score-pill" style="background:${scoreBg};color:${scoreColor}">${r.combined_score.toFixed(1)}</span></td>
+    <td style="color:${verdictColor}">${r.verdict.replace(/_/g, ' ')}</td>
+    <td>${r.bullish_signals} / ${r.bearish_signals}</td>
+  </tr>`;
+});
+</script>
+
+</body>
+</html>

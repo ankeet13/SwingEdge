@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwingEdge</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#f8f9fb;--bg-card:#fff;--bg-elevated:#f1f3f5;--bg-input:#fff;
+    --border:#e2e5ea;--border-focus:#111;--text:#111827;--text-s:#6b7280;
+    --text-m:#9ca3af;--green:#059669;--green-l:#ecfdf5;--green-b:#a7f3d0;
+    --red:#dc2626;--red-l:#fef2f2;--red-b:#fecaca;--amber:#d97706;
+    --amber-l:#fffbeb;--amber-b:#fde68a;--blue:#2563eb;--blue-l:#eff6ff;
+    --blue-b:#bfdbfe;--purple:#7c3aed;--purple-l:#f5f3ff;
+    --r:12px;--rs:8px;
+    --sh:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+    --sh-md:0 4px 6px rgba(0,0,0,0.04),0 2px 4px rgba(0,0,0,0.03);
+  }
+  .dark{
+    --bg:#0b0d11;--bg-card:#13161d;--bg-elevated:#1a1e27;--bg-input:#13161d;
+    --border:#252a36;--border-focus:#eee;--text:#e4e6ed;--text-s:#8b8fa3;
+    --text-m:#565a6e;--green:#22c55e;--green-l:rgba(34,197,94,0.1);--green-b:rgba(34,197,94,0.25);
+    --red:#ef4444;--red-l:rgba(239,68,68,0.1);--red-b:rgba(239,68,68,0.25);--amber:#f59e0b;
+    --amber-l:rgba(245,158,11,0.1);--amber-b:rgba(245,158,11,0.25);--blue:#3b82f6;--blue-l:rgba(59,130,246,0.1);
+    --blue-b:rgba(59,130,246,0.25);--purple:#a78bfa;--purple-l:rgba(167,139,250,0.1);
+  }
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .app{max-width:1320px;margin:0 auto;padding:28px 24px}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+  .logo{font-size:26px;font-weight:800;letter-spacing:-0.5px}.logo span{color:var(--green)}
+  .header-r{display:flex;align-items:center;gap:10px}
+  .badge{font-size:11px;font-family:'IBM Plex Mono',monospace;padding:5px 12px;border-radius:20px;background:var(--bg-elevated);color:var(--text-s);border:1px solid var(--border)}
+  .badge.trained{background:var(--green-l);color:var(--green);border-color:var(--green-b)}
+  .hdr-btn{font-size:12px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);cursor:pointer;font-family:inherit;transition:all .15s}
+  .hdr-btn:hover{border-color:var(--text);background:var(--bg-elevated)}.hdr-btn:disabled{opacity:.5;cursor:not-allowed}
+  .search-box{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:24px;box-shadow:var(--sh)}
+  .tab-active{background:var(--text)!important;color:#fff!important;border-color:var(--text)!important}
+  .search-row{display:flex;gap:10px}
+  .search-input{flex:1;font-size:15px;padding:13px 16px;border:2px solid var(--border);border-radius:var(--rs);background:var(--bg-input);color:var(--text);font-family:'IBM Plex Mono',monospace;font-weight:500;outline:none;transition:border .15s}
+  .search-input:focus{border-color:var(--border-focus)}.search-input::placeholder{color:var(--text-m);font-weight:400}
+  .acct-input{width:130px;font-size:14px;padding:13px 12px;border:2px solid var(--border);border-radius:var(--rs);background:var(--bg-input);color:var(--text);font-family:'IBM Plex Mono',monospace;font-weight:500;outline:none;text-align:right;transition:border .15s}
+  .acct-input:focus{border-color:var(--border-focus)}
+  .acct-label{font-size:11px;color:var(--text-m);position:absolute;top:-8px;left:10px;background:var(--bg-card);padding:0 4px;font-family:'IBM Plex Mono',monospace}
+  .acct-wrap{position:relative}
+  .scan-btn{font-size:15px;font-weight:700;padding:13px 36px;border:none;border-radius:var(--rs);background:var(--text);color:#fff;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+  .scan-btn:hover{background:#374151;transform:translateY(-1px);box-shadow:var(--sh-md)}.scan-btn:disabled{background:var(--text-m);cursor:not-allowed;transform:none}
+  .quick-row{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .qb{font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text-s);cursor:pointer;font-family:'IBM Plex Mono',monospace;transition:all .15s}
+  .qb:hover{border-color:var(--text);color:var(--text);background:#fff}
+  .loading{display:none;text-align:center;padding:60px;color:var(--text-s)}.loading.on{display:block}
+  .spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:sp .6s linear infinite;margin:0 auto 14px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .results{display:none}.results.on{display:block}
+  .summary-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:28px 32px;margin-bottom:20px;box-shadow:var(--sh);position:relative;overflow:hidden}
+  .summary-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+  .summary-card.buy::before{background:var(--green)}.summary-card.sell::before{background:var(--red)}.summary-card.lean::before{background:var(--amber)}.summary-card.neutral::before{background:var(--border)}
+  .summary-ticker{font-size:28px;font-weight:800;letter-spacing:-0.5px}.summary-price{font-size:22px;color:var(--text-s);font-weight:400;margin-left:10px}
+  .summary-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .summary-score{font-size:42px;font-weight:800;font-family:'IBM Plex Mono',monospace}
+  .plain-box{background:var(--bg-elevated);border-radius:10px;padding:20px 24px;margin-bottom:20px}
+  .plain-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-m);margin-bottom:10px;font-family:'IBM Plex Mono',monospace}
+  .plain-text{font-size:16px;line-height:1.7;color:var(--text)}.plain-text strong{font-weight:700}
+  .buyzone{display:flex;gap:16px;margin-bottom:20px}
+  .bz-card{flex:1;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh)}
+  .bz-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-m);margin-bottom:6px;font-family:'IBM Plex Mono',monospace}
+  .bz-value{font-size:22px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+  .bz-sub{font-size:11px;color:var(--text-s);margin-top:4px;font-family:'IBM Plex Mono',monospace}
+  .targets-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;margin-bottom:20px;box-shadow:var(--sh)}
+  .target-row{display:flex;align-items:center;padding:14px 0;border-bottom:1px solid var(--bg-elevated)}.target-row:last-child{border:none}
+  .target-tier{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:13px;font-weight:700;font-family:'IBM Plex Mono',monospace;margin-right:16px}
+  .t1{background:var(--green-l);color:var(--green)}.t2{background:var(--blue-l);color:var(--blue)}.t3{background:var(--purple-l);color:var(--purple)}
+  .target-info{flex:1}.target-price{font-size:18px;font-weight:700;font-family:'IBM Plex Mono',monospace}.target-meta{font-size:12px;color:var(--text-s);margin-top:2px}
+  .target-right{text-align:right}.target-pct{font-size:16px;font-weight:700;color:var(--green)}.target-time{font-size:11px;color:var(--text-m);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+  .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh)}
+  .card-t{font-size:10px;font-weight:600;color:var(--text-m);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;font-family:'IBM Plex Mono',monospace}
+  .cr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;border-bottom:1px solid var(--bg-elevated)}.cr:last-child{border:none}
+  .cr .l{color:var(--text-s)}.cr .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px}
+  .v.g{color:var(--green)}.v.r{color:var(--red)}.v.a{color:var(--amber)}.v.b{color:var(--blue)}
+  .sig-row{display:flex;align-items:center;gap:8px;padding:5px 0}
+  .sig-name{width:130px;font-size:11px;color:var(--text-s);font-family:'IBM Plex Mono',monospace}
+  .sig-track{flex:1;height:8px;background:var(--bg-elevated);border-radius:4px;position:relative}
+  .sig-mid{position:absolute;left:50%;top:-2px;width:1px;height:12px;background:var(--border)}
+  .sig-fill{height:100%;border-radius:4px;position:absolute;transition:width .4s}.sig-fill.pos{background:var(--green);left:50%}.sig-fill.neg{background:var(--red);right:50%}
+  .sig-v{width:44px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600}
+  .analysis-box{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:20px;box-shadow:var(--sh)}
+  .ai{font-size:12px;color:var(--text-s);padding:6px 0;line-height:1.6;border-bottom:1px solid var(--bg-elevated)}.ai:last-child{border:none}
+  .atag{font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;padding:2px 7px;border-radius:4px;margin-right:6px;display:inline-block}
+  .atag.trend{background:var(--blue-l);color:var(--blue)}.atag.momentum{background:var(--purple-l);color:var(--purple)}.atag.volatility{background:var(--amber-l);color:var(--amber)}.atag.volume{background:var(--green-l);color:var(--green)}.atag.levels{background:var(--red-l);color:var(--red)}
+  .chart-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;margin-bottom:20px;box-shadow:var(--sh)}
+  .chart-container{width:100%;height:400px;border-radius:8px;overflow:hidden}
+  .chart-tabs{display:flex;gap:6px}.chtab{font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text-s);cursor:pointer;font-family:'IBM Plex Mono',monospace;transition:all .15s}
+  .chtab.active{background:var(--text);color:#fff;border-color:var(--text)}.chtab:hover:not(.active){border-color:var(--text);color:var(--text)}
+  .chart-legend{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap}.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-s);font-family:'IBM Plex Mono',monospace}.legend-dot{width:10px;height:3px;border-radius:2px}
+  .bt{width:100%;border-collapse:collapse;font-size:12px}.bt th{text-align:left;padding:10px 12px;font-size:10px;color:var(--text-m);text-transform:uppercase;letter-spacing:.8px;font-family:'IBM Plex Mono',monospace;border-bottom:2px solid var(--border);font-weight:600}
+  .bt td{padding:10px 12px;border-bottom:1px solid var(--bg-elevated);font-family:'IBM Plex Mono',monospace;font-size:12px}.bt tr{cursor:pointer;transition:background .1s}.bt tr:hover td{background:var(--bg-elevated)}
+  .sb{display:inline-block;padding:2px 10px;border-radius:6px;font-weight:700;font-size:11px}
+  .best-hero{background:var(--bg-card);border:2px solid var(--green-b);border-radius:var(--r);padding:32px;margin-bottom:20px;box-shadow:0 4px 20px rgba(5,150,105,0.08);position:relative;overflow:hidden}
+  .best-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--green),var(--blue))}
+  .best-badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--green);color:white;font-family:'IBM Plex Mono',monospace;margin-bottom:16px;letter-spacing:0.5px}
+  .best-ticker{font-size:36px;font-weight:800;letter-spacing:-1px}.best-price{font-size:24px;color:var(--text-s);font-weight:400;margin-left:12px}
+  .reasons-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;margin-bottom:20px;box-shadow:var(--sh)}
+  .reason-item{padding:12px 0;border-bottom:1px solid var(--bg-elevated);display:flex;gap:12px;align-items:flex-start}
+  .reason-item:last-child{border:none}
+  .reason-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
+  .reason-dot.high{background:var(--green)}.reason-dot.medium{background:var(--amber)}.reason-dot.caution{background:var(--red)}.reason-dot.neutral{background:var(--text-m)}
+  .reason-cat{font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--text-m);text-transform:uppercase;letter-spacing:0.5px}
+  .reason-text{font-size:14px;line-height:1.6;color:var(--text);margin-top:2px}
+  .runners{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  .runner-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:all .15s;box-shadow:var(--sh)}
+  .runner-card:hover{border-color:var(--green-b);box-shadow:0 4px 12px rgba(5,150,105,0.06)}
+  .runner-ticker{font-size:18px;font-weight:700}.runner-score{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:14px}
+  .mode-btn{font-size:11px;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text-s);cursor:pointer;font-family:'IBM Plex Mono',monospace}
+  .mode-btn:hover{border-color:var(--text);color:var(--text)}
+  .sector-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;margin-bottom:20px;box-shadow:var(--sh)}
+  .sector-bar{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px solid var(--bg-elevated)}
+  .sector-bar:last-child{border:none}
+  .sector-name{width:160px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-s)}
+  .sector-meter{flex:1;height:6px;background:var(--bg-elevated);border-radius:3px;position:relative;overflow:hidden}
+  .sector-fill{height:100%;border-radius:3px;position:absolute;left:50%}
+  .sector-fill.pos{background:var(--green)}.sector-fill.neg{background:var(--red);right:50%;left:auto}
+  .sector-val{width:55px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600}
+  .news-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:14px 20px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--sh)}
+  .news-headlines{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:20px;box-shadow:var(--sh)}
+  .headline-item{font-size:12px;color:var(--text-s);padding:6px 0;border-bottom:1px solid var(--bg-elevated);display:flex;align-items:center;gap:8px}
+  .headline-item:last-child{border:none}
+  .headline-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .phase-badge{display:inline-block;font-size:10px;font-weight:700;padding:3px 10px;border-radius:12px;font-family:'IBM Plex Mono',monospace;margin-left:8px}
+  .trade-plan-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;margin-bottom:20px;box-shadow:var(--sh)}
+  .plan-section{margin-bottom:16px}
+  .plan-section:last-child{margin:0}
+  .plan-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-m);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:6px}
+  .plan-rule{font-size:13px;color:var(--text-s);padding:5px 0 5px 16px;border-left:2px solid var(--bg-elevated);margin-bottom:4px;line-height:1.5}
+  .plan-rule.entry{border-color:var(--green)}.plan-rule.stop{border-color:var(--red)}.plan-rule.manage{border-color:var(--blue)}.plan-rule.risk{border-color:var(--amber)}
+  .mc-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;margin-bottom:20px;box-shadow:var(--sh)}
+  .mc-bar-row{display:flex;align-items:center;gap:10px;padding:6px 0}
+  .mc-bar-label{width:80px;font-size:11px;color:var(--text-s);font-family:'IBM Plex Mono',monospace}
+  .mc-bar-track{flex:1;height:24px;background:var(--bg-elevated);border-radius:6px;position:relative;overflow:hidden}
+  .mc-bar-fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:white;min-width:40px}
+  .mc-ev{font-size:20px;font-weight:800;font-family:'IBM Plex Mono',monospace}
+  .mc-dist{display:flex;justify-content:space-between;padding:8px 0;font-size:12px;font-family:'IBM Plex Mono',monospace}
+  .mc-dist-item{text-align:center}
+  .mc-dist-label{font-size:10px;color:var(--text-m);margin-bottom:2px}
+  .mc-dist-val{font-weight:600}
+  .disclaimer{text-align:center;padding:20px;font-size:10px;color:var(--text-m);margin-top:36px;border-top:1px solid var(--border)}
+  @media(max-width:768px){.cgrid{grid-template-columns:1fr}.search-row{flex-direction:column}.buyzone{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">Swing<span>Edge</span></div>
+    <div class="header-r">
+      <button class="mode-btn" onclick="toggleDark()" id="modeBtn">🌙</button>
+      <span class="badge" id="mlBadge">ML: Not Trained</span>
+      <button class="hdr-btn" onclick="trainModel()" id="trainBtn">Train ML Model</button>
+    </div>
+  </div>
+  <div class="search-box">
+    <div class="search-row">
+      <input type="text" class="search-input" id="tickerInput" placeholder="Enter ticker (AAPL) or multiple (AAPL, NVDA, MSFT)" onkeydown="if(event.key==='Enter')handleScan()">
+      <div class="acct-wrap"><label class="acct-label">Account $</label><input type="number" class="acct-input" id="acctInput" value="10000" min="100"></div>
+      <button class="scan-btn" id="scanBtn" onclick="handleScan()">Scan</button>
+    </div>
+    <div class="quick-row">
+      <button class="qb" style="background:var(--green-l);color:var(--green);border-color:var(--green-b);font-weight:700" onclick="findBest()">⚡ Find Best Trade (200+ stocks)</button>
+      <button class="qb" onclick="qs('AAPL,NVDA,MSFT,GOOGL,AMZN,TSLA,META,JPM,XOM,HD')">Top US 10</button>
+      <button class="qb" onclick="qs('BHP.AX,CBA.AX,CSL.AX,NAB.AX,WBC.AX,FMG.AX,WES.AX,MQG.AX,WOW.AX,RIO.AX')">Top ASX 10</button>
+      <button class="qb" onclick="qs('AAPL')">AAPL</button><button class="qb" onclick="qs('NVDA')">NVDA</button>
+      <button class="qb" onclick="qs('BHP.AX')">BHP</button><button class="qb" onclick="qs('TSLA')">TSLA</button><button class="qb" onclick="qs('MSFT')">MSFT</button>
+    </div>
+  </div>
+  <!-- Navigation Tabs -->
+  <div style="display:flex;gap:6px;margin-bottom:20px">
+    <button class="qb tab-active" style="font-weight:600" onclick="showTab('scan')" id="tabScan">Scanner</button>
+    <button class="qb" onclick="showTab('watch')" id="tabWatch">Watchlist</button>
+    <button class="qb" onclick="showTab('trades')" id="tabTrades">Trade History</button>
+  </div>
+
+  <!-- Watchlist Tab -->
+  <div class="results" id="watchlistTab"></div>
+
+  <!-- Trades Tab -->
+  <div class="results" id="tradesTab"></div>
+  <div class="loading" id="loading"><div class="spinner"></div><div id="loadText">Analyzing...</div></div>
+  <div class="results" id="singleResult"></div>
+  <div class="results" id="batchResult"></div>
+  <div class="results" id="bestResult"></div>
+  <div class="disclaimer">SwingEdge is for educational purposes only. Not financial advice. All trading involves risk. Past performance ≠ future results.</div>
+</div>
+<script>
+const API='';
+let acctSize=()=>parseFloat(document.getElementById('acctInput').value)||10000;
+function qs(t){document.getElementById('tickerInput').value=t;handleScan()}
+async function handleScan(){const inp=document.getElementById('tickerInput').value.trim();if(!inp)return;const tickers=inp.split(',').map(t=>t.trim().toUpperCase()).filter(Boolean);tickers.length===1?await scanSingle(tickers[0]):await scanBatch(tickers)}
+
+async function scanSingle(ticker){
+  showLoad(`Analyzing ${ticker}...`);
+  // Reset displays
+  ['singleResult','batchResult','bestResult'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.innerHTML='';e.style.display='';e.classList.remove('on')}
+  });
+  ['watchlistTab','tradesTab'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.style.display='none'}
+  });
+  // Activate scanner tab visually
+  document.querySelectorAll('[id^="tab"]').forEach(el=>el.classList.remove('tab-active'));
+  const tb=document.getElementById('tabScan');if(tb)tb.classList.add('tab-active');
+
+  try{
+    const res=await fetch(`${API}/api/scan/single`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker,account_size:acctSize()})});
+    const d=await res.json();
+    if(d.error){alert(d.error);hideLoad();return}
+    renderSingle(d);
+  }catch(e){alert('Failed: '+e.message)}
+  hideLoad();
+}
+
+async function scanBatch(tickers){
+  showLoad(`Scanning ${tickers.length} stocks...`);
+  ['singleResult','batchResult','bestResult'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.innerHTML='';e.style.display='';e.classList.remove('on')}
+  });
+  ['watchlistTab','tradesTab'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.style.display='none'}
+  });
+  document.querySelectorAll('[id^="tab"]').forEach(el=>el.classList.remove('tab-active'));
+  const tb=document.getElementById('tabScan');if(tb)tb.classList.add('tab-active');
+
+  try{
+    const res=await fetch(`${API}/api/scan/batch`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tickers})});
+    const d=await res.json();
+    if(d.error){alert(d.error);hideLoad();return}
+    renderBatch(d);
+  }catch(e){alert('Failed: '+e.message)}
+  hideLoad();
+}
+
+function renderSingle(d){
+  const c=d.confluence,t=d.trade,ml=d.ml;
+  const score=c.score,verdict=c.verdict;
+  const vc=verdict.includes('BUY')?'buy':verdict.includes('SELL')?'sell':verdict.includes('BULLISH')?'lean':'neutral';
+  const sc=score>=40?'var(--green)':score>=0?'var(--amber)':'var(--red)';
+  const bz=t.buy_zone||{low:t.entry*0.98,high:t.entry*1.01};
+  const acct=acctSize();
+  const plain=generatePlainSummary(d);
+  const conf=Math.max(0,Math.min(100,((score+100)/200)*100));
+  const confColor=conf>=65?'var(--green)':conf>=40?'var(--amber)':'var(--red)';
+  const targetsHTML=(t.targets||[]).map((tgt,i)=>{const cls=['t1','t2','t3'][i]||'t1';return `<div class="target-row"><div class="target-tier ${cls}">T${tgt.tier}</div><div class="target-info"><div class="target-price">$${tgt.price}</div><div class="target-meta">${tgt.method||''}</div></div><div class="target-right"><div class="target-pct">+${tgt.upside_pct}%</div><div class="target-time">${tgt.timeline||('~'+(tgt.est_days||'10')+' days')}</div></div></div>`}).join('');
+  const sigsHTML=Object.entries(c.raw_signals||{}).map(([n,v])=>{const p=Math.abs(v)*50,cls=v>=0?'pos':'neg',col=v>=0?'var(--green)':'var(--red)';return `<div class="sig-row"><span class="sig-name">${n.replace(/_/g,' ')}</span><div class="sig-track"><div class="sig-mid"></div><div class="sig-fill ${cls}" style="width:${p}%"></div></div><span class="sig-v" style="color:${col}">${v>0?'+':''}${v.toFixed(2)}</span></div>`}).join('');
+  const detailsHTML=(c.details||[]).map(dd=>{const m=dd.match(/\[(.+?)\] (.+)/);if(!m)return `<div class="ai">${dd}</div>`;const tc=m[1].toLowerCase();const tag=tc.includes('trend')?'trend':tc.includes('mom')?'momentum':tc.includes('vol')&&tc.includes('at')?'volatility':tc.includes('vol')?'volume':'levels';return `<div class="ai"><span class="atag ${tag}">${m[1]}</span>${m[2]}</div>`}).join('');
+  const riskPerShare=Math.abs(t.entry-t.stop_loss);const dollarRisk=acct*0.02;const shares=riskPerShare>0?Math.floor(dollarRisk/riskPerShare):0;const posValue=shares*t.entry;const pctAcct=((posValue/acct)*100).toFixed(1);
+  const rs=d.relative_strength||{};
+
+  document.getElementById('singleResult').innerHTML=`
+    <div class="summary-card ${vc}">
+      <div class="summary-top"><div><span class="summary-ticker">${d.ticker}</span><span class="summary-price">$${d.price}</span></div><div class="summary-score" style="color:${sc}">${score.toFixed(1)}</div></div>
+      <div class="plain-box"><div class="plain-title">What Should I Do?</div><div class="plain-text">${plain}</div></div>
+      <div class="buyzone">
+        <div class="bz-card"><div class="bz-label">Buy Zone</div><div class="bz-value" style="color:var(--green)">$${bz.low} — $${bz.high}</div><div class="bz-sub">Optimal entry range based on ATR & support</div></div>
+        <div class="bz-card"><div class="bz-label">Stop Loss</div><div class="bz-value" style="color:var(--red)">$${t.stop_loss}</div><div class="bz-sub">Exit if price drops here (${t.risk_pct}% risk)</div></div>
+        <div class="bz-card"><div class="bz-label">Confidence</div><div style="display:flex;align-items:baseline;gap:6px"><div class="bz-value" style="color:${confColor}">${conf.toFixed(0)}%</div><span style="font-size:12px;color:var(--text-s)">${ml.confidence||'N/A'} ML</span></div><div class="bz-sub">${ml.detail||''}</div></div>
+        <div class="bz-card"><div class="bz-label">Earnings</div><div class="bz-value" style="font-size:16px;color:${d.earnings&&d.earnings.risk==='DANGER'?'var(--red)':d.earnings&&d.earnings.risk==='HIGH'?'var(--red)':d.earnings&&d.earnings.risk==='MODERATE'?'var(--amber)':'var(--green)'}">${d.earnings?d.earnings.risk:'—'}</div><div class="bz-sub">${d.earnings?d.earnings.detail:'No data'}</div></div>
+      </div>
+      ${d.options_flow&&d.options_flow.sentiment!=='N/A'?`<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:14px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--sh)"><div><span class="card-t" style="margin:0">Options Flow</span><span style="margin-left:8px;font-size:13px;color:var(--text-s)">${d.options_flow.detail}</span></div><div style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${d.options_flow.signal>0.3?'var(--green)':d.options_flow.signal<-0.3?'var(--red)':'var(--text-s)'}">${d.options_flow.sentiment} (P/C: ${d.options_flow.pc_ratio_vol})</div></div>`:''}
+      ${d.news_sentiment&&d.news_sentiment.sentiment!=='N/A'?`
+        <div class="news-bar">
+          <div><span class="card-t" style="margin:0">News Sentiment</span>
+          <span style="margin-left:8px;font-size:12px;color:var(--text-s)">${d.news_sentiment.detail}</span></div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${d.news_sentiment.signal>0.1?'var(--green)':d.news_sentiment.signal<-0.1?'var(--red)':'var(--text-s)'}">${d.news_sentiment.sentiment} (${d.news_sentiment.bullish_count}↑ ${d.news_sentiment.bearish_count}↓)</div>
+        </div>
+        ${d.news_sentiment.headlines&&d.news_sentiment.headlines.length?`<div class="news-headlines"><div class="card-t">Recent Headlines</div>${d.news_sentiment.headlines.map(h=>`<div class="headline-item"><div class="headline-dot" style="background:${h.sentiment==='bullish'?'var(--green)':h.sentiment==='bearish'?'var(--red)':'var(--text-m)'}"></div><span>${h.title}</span>${h.date?`<span style="color:var(--text-m);font-size:10px;margin-left:auto;white-space:nowrap">${h.date}</span>`:''}</div>`).join('')}</div>`:''}
+      `:''}
+      </div>
+    <div class="chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="card-t" style="margin:0">Price Chart</div>
+        <div class="chart-tabs"><button class="chtab active" onclick="toggleOverlay('ema',this)">EMA</button><button class="chtab active" onclick="toggleOverlay('bb',this)">Bollinger</button><button class="chtab" onclick="toggleOverlay('levels',this)">Levels</button><button class="chtab active" onclick="toggleOverlay('volume',this)">Volume</button></div>
+      </div>
+      <div class="chart-container" id="priceChart"></div>
+      <div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background:#2563eb"></div>EMA 20</div><div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>EMA 50</div><div class="legend-item"><div class="legend-dot" style="background:rgba(139,92,246,0.5)"></div>Bollinger</div><div class="legend-item"><div class="legend-dot" style="background:#059669"></div>Entry</div><div class="legend-item"><div class="legend-dot" style="background:#dc2626"></div>Stop Loss</div><div class="legend-item"><div class="legend-dot" style="background:rgba(5,150,105,0.5)"></div>Targets</div></div>
+    </div>
+    <div class="chart-card"><div class="card-t">RSI (14)</div><div class="chart-container" id="rsiChart" style="height:160px"></div></div>
+    <div class="targets-card"><div class="card-t">Profit Targets & Timeline</div>${targetsHTML}</div>
+    <div class="cgrid">
+      <div class="card">
+        <div class="card-t">Your Position ($${acct.toLocaleString()} account)</div>
+        <div class="cr"><span class="l">Shares to Buy</span><span class="v">${shares}</span></div>
+        <div class="cr"><span class="l">Position Value</span><span class="v">$${posValue.toLocaleString(undefined,{maximumFractionDigits:2})}</span></div>
+        <div class="cr"><span class="l">Dollar at Risk</span><span class="v r">$${dollarRisk.toFixed(0)}</span></div>
+        <div class="cr"><span class="l">% of Account</span><span class="v">${pctAcct}%</span></div>
+        <div class="cr"><span class="l">Risk per Share</span><span class="v">$${riskPerShare.toFixed(2)}</span></div>
+        ${t.targets&&t.targets[0]?`<div class="cr"><span class="l">If T1 Hit</span><span class="v g">+$${(shares*(t.targets[0].price-t.entry)).toFixed(0)} profit</span></div>`:''}
+        ${t.targets&&t.targets[1]?`<div class="cr"><span class="l">If T2 Hit</span><span class="v g">+$${(shares*(t.targets[1].price-t.entry)).toFixed(0)} profit</span></div>`:''}
+        ${t.targets&&t.targets[2]?`<div class="cr"><span class="l">If T3 Hit</span><span class="v g">+$${(shares*(t.targets[2].price-t.entry)).toFixed(0)} profit</span></div>`:''}
+        <div class="cr"><span class="l">If Stopped Out</span><span class="v r">-$${(shares*riskPerShare).toFixed(0)} loss</span></div>
+      </div>
+      <div class="card"><div class="card-t">Signal Breakdown (${c.bullish_signals} bull / ${c.bearish_signals} bear)</div>${sigsHTML}</div>
+      <div class="card">
+        <div class="card-t">Key Metrics</div>
+        <div class="cr"><span class="l">Trend</span><span class="v">${c.trend}</span></div>
+        <div class="cr"><span class="l">Verdict</span><span class="v" style="color:${sc}">${verdict.replace(/_/g,' ')}</span></div>
+        <div class="cr"><span class="l">Market Regime</span><span class="v" style="color:${d.regime==='BULL'?'var(--green)':d.regime==='BEAR'?'var(--red)':'var(--amber)'}">${d.regime||'—'}</span></div>
+        <div class="cr"><span class="l">Weekly Trend</span><span class="v" style="color:${d.weekly_trend>0?'var(--green)':d.weekly_trend<0?'var(--red)':'var(--text-m)'}">${d.weekly_trend>0?'BULLISH':d.weekly_trend<0?'BEARISH':'NEUTRAL'} (${d.mtf_aligned>0?'✓ aligned':'✗ not aligned'})</span></div>
+        <div class="cr"><span class="l">Relative Strength</span><span class="v" style="color:${rs.rs_score>3?'var(--green)':rs.rs_score<-3?'var(--red)':'var(--text-s)'}">${rs.rs_rank?(rs.rs_rank).replace(/_/g,' '):'—'} (${rs.rs_score||0})</span></div>
+        <div class="cr"><span class="l">ADX (Trend Str)</span><span class="v">${d.adx||'—'}</span></div>
+        <div class="cr"><span class="l">ATR</span><span class="v">$${t.atr}</span></div>
+        <div class="cr"><span class="l">ML Probability</span><span class="v">${(ml.probability*100).toFixed(0)}%</span></div>
+        <div class="cr"><span class="l">Confluence Score</span><span class="v" style="color:${sc}">${score.toFixed(1)}</span></div>
+        ${t.targets&&t.targets[t.targets.length-1]?`<div class="cr"><span class="l">Best R:R</span><span class="v g">${t.targets[t.targets.length-1].rr_ratio}:1</span></div>`:''}
+      </div>
+    </div>
+    <div class="analysis-box"><div class="card-t">Detailed Analysis</div>${detailsHTML}</div><div style="display:flex;gap:10px;justify-content:center;margin:20px 0">
+      <div style="display:flex;gap:10px;justify-content:center;margin:20px 0">
+      <button class="scan-btn" style="font-size:13px;padding:10px 24px;background:var(--green)" onclick="handleAddWatchlist('${d.ticker}')">+ Add to Watchlist</button>
+      <button class="scan-btn" style="font-size:13px;padding:10px 24px;background:var(--blue)" id="takeTradeBtn">Take This Trade</button>
+    </div>
+    </div>`;
+    
+
+  document.getElementById('singleResult').classList.add('on');
+  _lastScanData = d;
+  setTimeout(async()=>{
+    renderCharts(d);
+    const sectorHTML=await loadSectors();
+    const planHTML=renderTradePlan(d.trade_plan||{});
+    const mcHTML=renderMonteCarlo(d.monte_carlo||{});
+    const analysisBox=document.querySelector('.analysis-box');
+    if(analysisBox){
+      analysisBox.insertAdjacentHTML('afterend', mcHTML + planHTML + sectorHTML);
+    }
+    const ttBtn=document.getElementById('takeTradeBtn');
+    if(ttBtn)ttBtn.onclick=handleTakeTrade;
+  },100);
+}
+
+function generatePlainSummary(d){
+  const c=d.confluence,t=d.trade,ml=d.ml,score=c.score,v=c.verdict,trend=c.trend,bz=t.buy_zone||{},ticker=d.ticker,price=d.price;
+  const t1=t.targets&&t.targets[0]?t.targets[0]:null,t2=t.targets&&t.targets[1]?t.targets[1]:null;
+  const regime=d.regime||'',mtf=d.mtf_aligned>0?' Daily and weekly trends are aligned — high conviction.':'';
+  const rs=d.relative_strength&&d.relative_strength.rs_score>3?' This stock is outperforming the broader market.':'';
+  const regNote=regime==='BULL'?' Market regime is bullish — favorable conditions.':regime==='BEAR'?' Market regime is bearish — be cautious.':'';
+
+  if(v==='STRONG_BUY')return `<strong>${ticker} is showing a strong buy setup.</strong> The stock is in an uptrend with ${c.bullish_signals} bullish signals aligning.${mtf}${rs} Look to buy between <strong>$${bz.low} — $${bz.high}</strong>. Set your stop loss at <strong>$${t.stop_loss}</strong>. ${t1?`First target is <strong>$${t1.price}</strong> (+${t1.upside_pct}%) expected in about <strong>${t1.est_days||'10'} trading days</strong>.`:''} ${t2?`Stretch target: <strong>$${t2.price}</strong> (+${t2.upside_pct}%).`:''}${regNote} Confidence is high — this setup has strong confluence across trend, momentum, and volume.`;
+  if(v==='BUY')return `<strong>${ticker} looks good for a swing trade entry.</strong> ${c.bullish_signals} out of ${c.total_signals} signals are bullish.${mtf}${rs} The optimal buy zone is <strong>$${bz.low} — $${bz.high}</strong> with a stop loss at <strong>$${t.stop_loss}</strong>. ${t1?`Target: <strong>$${t1.price}</strong> (+${t1.upside_pct}%), estimated <strong>${t1.est_days||'~10'} trading days</strong>.`:''} The trend is ${trend.toLowerCase().replace(/_/g,' ')}.${regNote} ${ml.probability>=0.6?'ML model confirms this pattern has worked historically.':'ML confidence is moderate — manage your risk carefully.'}`;
+  if(v==='LEAN_BULLISH')return `<strong>${ticker} has some bullish signals but isn't a clear-cut buy.</strong> ${c.bullish_signals} of ${c.total_signals} signals lean bullish. You could consider a small position between <strong>$${bz.low} — $${bz.high}</strong> with a tight stop at <strong>$${t.stop_loss}</strong>. ${t1?`Upside target: <strong>$${t1.price}</strong> (+${t1.upside_pct}%).`:''} Wait for more confirmation (volume surge, MACD crossover) before going heavy.${regNote}`;
+  if(v==='NEUTRAL')return `<strong>No clear trade setup for ${ticker} right now.</strong> The signals are mixed with ${c.bullish_signals} bullish and ${c.bearish_signals} bearish. Current price is $${price}. It's best to <strong>stay on the sidelines</strong> and wait for a clearer signal.${regNote} Add to your watchlist and check back when the trend clarifies or a squeeze breakout triggers.`;
+  if(v==='LEAN_BEARISH'||v==='SELL'||v==='STRONG_SELL')return `<strong>Avoid buying ${ticker} right now.</strong> The stock is in a ${trend.toLowerCase().replace(/_/g,' ')} with ${c.bearish_signals} bearish signals. Current price ($${price}) is under key moving averages.${regNote} <strong>Wait for a reversal signal</strong> — look for RSI divergence, MACD crossover, or a bounce off strong support before considering entry.`;
+  return `${ticker} at $${price}. Score: ${score.toFixed(1)}. ${c.bullish_signals} bullish, ${c.bearish_signals} bearish signals.`;
+}
+
+function renderBatch(d){
+  const rows=d.results.map(r=>{const sc=r.combined_score>=40?'var(--green)':r.combined_score>=10?'var(--amber)':r.combined_score>-10?'var(--text-s)':'var(--red)';const sbg=r.combined_score>=40?'var(--green-l)':r.combined_score>=10?'var(--amber-l)':r.combined_score>-10?'var(--bg-elevated)':'var(--red-l)';const tc=r.trend.includes('UP')?'var(--green)':r.trend.includes('DOWN')?'var(--red)':'var(--text-m)';const vc=r.verdict.includes('BUY')?'var(--green)':r.verdict.includes('BULLISH')?'var(--amber)':r.verdict.includes('SELL')?'var(--red)':'var(--text-s)';return `<tr onclick="document.getElementById('tickerInput').value='${r.ticker}';scanSingle('${r.ticker}')"><td style="font-weight:700;color:var(--text)">${r.ticker}</td><td>$${r.price}</td><td style="color:${tc}">${r.trend}</td><td>${r.confluence_score.toFixed(1)}</td><td><span class="sb" style="background:${sbg};color:${sc}">${r.combined_score.toFixed(1)}</span></td><td style="color:${vc};font-weight:700">${r.verdict.replace(/_/g,' ')}</td><td>${r.bullish}/${r.bearish}</td><td>$${r.entry||'—'}</td></tr>`}).join('');
+
+  const el=document.getElementById('batchResult');
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h2 style="font-size:20px;font-weight:700">${d.total} Stocks Scanned <span style="color:var(--green);font-size:15px">(${d.actionable_count} actionable)</span></h2><span style="font-size:11px;color:var(--text-m);font-family:'IBM Plex Mono',monospace">${d.elapsed}s</span></div><div class="card" style="padding:0;overflow:hidden"><table class="bt"><thead><tr><th>Ticker</th><th>Price</th><th>Trend</th><th>Confluence</th><th>Score</th><th>Verdict</th><th>Bull/Bear</th><th>Entry</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  el.classList.add('on');
+  el.style.display='block';
+}
+
+async function trainModel(){const btn=document.getElementById('trainBtn'),badge=document.getElementById('mlBadge');btn.disabled=true;btn.textContent='Training (30 stocks)...';badge.textContent='ML: Training...';badge.className='badge';try{const res=await fetch(`${API}/api/train`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});const d=await res.json();if(d.error){alert('Training failed: '+d.error);badge.textContent='ML: Error'}else{badge.textContent=`ML: ${(d.stats.cv_mean*100).toFixed(1)}% acc (${d.stats.features_used}f)`;badge.className='badge trained'}}catch(e){alert('Failed: '+e.message);badge.textContent='ML: Error'}btn.disabled=false;btn.textContent='Train ML Model'}
+
+function showLoad(t){document.getElementById('loading').classList.add('on');document.getElementById('loadText').textContent=t;document.getElementById('scanBtn').disabled=true}
+function hideLoad(){document.getElementById('loading').classList.remove('on');document.getElementById('scanBtn').disabled=false}
+function hideAll(){['singleResult','batchResult','bestResult'].forEach(id=>{const e=document.getElementById(id);e.classList.remove('on');e.innerHTML=''})}
+
+async function findBest(){
+  showLoad('Scanning 200+ stocks across S&P 500 & ASX 200...');
+  ['singleResult','batchResult','bestResult'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.innerHTML='';e.style.display='';e.classList.remove('on')}
+  });
+  ['watchlistTab','tradesTab'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.style.display='none'}
+  });
+  document.querySelectorAll('[id^="tab"]').forEach(el=>el.classList.remove('tab-active'));
+  const tb=document.getElementById('tabScan');if(tb)tb.classList.add('tab-active');
+
+  try{
+    const res=await fetch(`${API}/api/scan/best`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_size:acctSize()})});
+    const d=await res.json();
+    if(d.error){alert(d.error);hideLoad();return}
+    renderBest(d);
+  }catch(e){alert('Failed: '+e.message)}
+  hideLoad();
+}
+
+function renderBest(d){
+  if(!d.found){
+    document.getElementById('bestResult').innerHTML=`<div class="summary-card neutral"><div class="plain-box"><div class="plain-title">Scan Complete</div><div class="plain-text"><strong>${d.message}</strong><br><br>Scanned ${d.scanned} stocks in ${d.elapsed}s. Sometimes the best trade is no trade.</div></div></div>`;
+    document.getElementById('bestResult').classList.add('on');return;
+  }
+  const b=d.best,t=b.trade,rs=b.relative_strength||{};
+  const sc=b.confluence_score>=40?'var(--green)':b.confluence_score>=0?'var(--amber)':'var(--red)';
+  const bz=t.buy_zone||{low:t.entry*0.98,high:t.entry*1.01};
+  const acct=acctSize();
+  const riskPerShare=Math.abs(t.entry-t.stop_loss);const dollarRisk=acct*0.02;const shares=riskPerShare>0?Math.floor(dollarRisk/riskPerShare):0;
+
+  const reasonsHTML=(b.reasons||[]).map(r=>`<div class="reason-item"><div class="reason-dot ${r.weight}"></div><div><div class="reason-cat">${r.category}</div><div class="reason-text">${r.text}</div></div></div>`).join('');
+
+  const targetsHTML=(t.targets||[]).map((tgt,i)=>{const cls=['t1','t2','t3'][i];return `<div class="target-row"><div class="target-tier ${cls}">T${tgt.tier}</div><div class="target-info"><div class="target-price">$${tgt.price}</div><div class="target-meta">${tgt.method||''}</div></div><div class="target-right"><div class="target-pct">+${tgt.upside_pct}%</div><div class="target-time">${tgt.timeline||('~'+(tgt.est_days||10)+' days')}</div></div></div>`}).join('');
+
+  const runnersHTML=(d.runners_up||[]).map(r=>{
+    const rsc=r.confluence_score>=40?'var(--green)':r.confluence_score>=0?'var(--amber)':'var(--red)';
+    return `<div class="runner-card" onclick="document.getElementById('tickerInput').value='${r.ticker}';scanSingle('${r.ticker}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="runner-ticker">${r.ticker}</span><span class="runner-score" style="color:${rsc}">${r.confluence_score.toFixed(1)}</span></div>
+      <div style="font-size:12px;color:var(--text-s)">$${r.price} · ${r.verdict.replace(/_/g,' ')} · ${r.bullish} bull</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('bestResult').innerHTML=`
+    <div class="best-hero">
+      <div class="best-badge">⚡ #1 BEST SETUP — ${d.scanned} stocks scanned in ${d.elapsed}s</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div><span class="best-ticker">${b.ticker}</span><span class="best-price">$${b.price}</span></div>
+        <div class="summary-score" style="color:${sc}">${b.confluence_score.toFixed(1)}</div>
+      </div>
+      <div class="buyzone">
+        <div class="bz-card"><div class="bz-label">Buy Zone</div><div class="bz-value" style="color:var(--green)">$${bz.low} — $${bz.high}</div><div class="bz-sub">Optimal entry range</div></div>
+        <div class="bz-card"><div class="bz-label">Stop Loss</div><div class="bz-value" style="color:var(--red)">$${t.stop_loss}</div><div class="bz-sub">${t.risk_pct}% risk</div></div>
+        <div class="bz-card"><div class="bz-label">Shares (${acct.toLocaleString()} acct)</div><div class="bz-value">${shares}</div><div class="bz-sub">$${dollarRisk.toFixed(0)} at risk</div></div>
+        <div class="bz-card"><div class="bz-label">Regime / MTF</div><div class="bz-value" style="font-size:16px;color:${b.regime==='BULL'?'var(--green)':b.regime==='BEAR'?'var(--red)':'var(--amber)'}">${b.regime} ${b.mtf_aligned>0?'✓':''}</div><div class="bz-sub">${b.weekly_trend>0?'Weekly aligned':'Weekly not aligned'}</div></div>
+      </div>
+    </div>
+    <div class="reasons-card"><div class="card-t">Why This Setup (${b.reasons?b.reasons.length:0} reasons)</div>${reasonsHTML}</div>
+    <div class="targets-card"><div class="card-t">Profit Targets & Timeline</div>${targetsHTML}</div>
+    ${runnersHTML?`<div class="card-t" style="margin-bottom:12px">Runners Up (click to analyze)</div><div class="runners">${runnersHTML}</div>`:''}
+    <div style="display:flex;gap:10px;justify-content:center;margin:20px 0">
+      <button class="qb" style="font-size:13px;padding:8px 20px" onclick="document.getElementById('tickerInput').value='${b.ticker}';scanSingle('${b.ticker}')">View Full Analysis for ${b.ticker} →</button>
+      <button class="scan-btn" style="font-size:13px;padding:8px 20px;background:var(--green)" onclick="handleAddWatchlist('${b.ticker}')">+ Watchlist</button>
+    </div>`;
+  document.getElementById('bestResult').classList.add('on');
+}
+// Dark mode
+function toggleDark(){
+  document.body.classList.toggle('dark');
+  const isDark=document.body.classList.contains('dark');
+  document.getElementById('modeBtn').textContent=isDark?'☀️':'🌙';
+  localStorage.setItem('swingedge_dark',isDark?'1':'0');
+}
+// Load saved preference
+if(localStorage.getItem('swingedge_dark')==='1'){document.body.classList.add('dark');document.getElementById('modeBtn').textContent='☀️'}
+
+// Fetch and render sector rotation
+async function loadSectors(){
+  try{
+    const res=await fetch(`${API}/api/sectors`);
+    const d=await res.json();
+    if(d.error)return '';
+    return renderSectorWidget(d);
+  }catch(e){return ''}
+}
+
+function renderSectorWidget(d){
+  if(!d||!d.rankings)return '';
+  const phaseColor=d.phase==='RISK_ON'?'var(--green)':d.phase==='DEFENSIVE'?'var(--amber)':'var(--text-s)';
+  const phaseBg=d.phase==='RISK_ON'?'var(--green-l)':d.phase==='DEFENSIVE'?'var(--amber-l)':'var(--bg-elevated)';
+  const bars=d.rankings.map(r=>{
+    const pct=Math.min(Math.abs(r.momentum)*4,50);
+    const cls=r.momentum>=0?'pos':'neg';
+    const col=r.momentum>=0?'var(--green)':'var(--red)';
+    return `<div class="sector-bar"><span class="sector-name">${r.sector}</span><div class="sector-meter"><div class="sector-fill ${cls}" style="width:${pct}%"></div></div><span class="sector-val" style="color:${col}">${r.momentum>0?'+':''}${r.momentum.toFixed(1)}%</span></div>`;
+  }).join('');
+  return `<div class="sector-card"><div class="card-t">Sector Rotation <span class="phase-badge" style="background:${phaseBg};color:${phaseColor}">${d.phase}</span></div><div style="font-size:12px;color:var(--text-s);margin-bottom:12px">${d.detail}</div>${bars}</div>`;
+}
+
+function renderTradePlan(plan){
+  if(!plan||(!plan.entry_rules&&!plan.management_rules))return '';
+  const sections=[
+    {key:'entry_rules',label:'📍 Entry Rules',cls:'entry'},
+    {key:'management_rules',label:'📊 Trade Management',cls:'manage'},
+    {key:'exit_rules',label:'🚪 Exit Rules',cls:'stop'},
+    {key:'risk_rules',label:'⚠️ Risk Rules',cls:'risk'},
+  ];
+  const html=sections.map(s=>{
+    const rules=(plan[s.key]||[]).map(r=>`<div class="plan-rule ${s.cls}">${r}</div>`).join('');
+    if(!rules)return '';
+    return `<div class="plan-section"><div class="plan-label">${s.label}</div>${rules}</div>`;
+  }).join('');
+  return `<div class="trade-plan-card"><div class="card-t">Trade Plan</div>${html}</div>`;
+}
+let chartInstance=null,ema20Series=null,ema50Series=null,bbUpperSeries=null,bbLowerSeries=null,volumeSeries=null;
+let entryLine=null,stopLine=null,t1Line=null,t2Line=null,t3Line=null;
+let overlays={ema:true,bb:true,levels:false,volume:true};
+function toggleOverlay(key,btn){overlays[key]=!overlays[key];btn.classList.toggle('active');applyOverlays()}
+function applyOverlays(){if(ema20Series)ema20Series.applyOptions({visible:overlays.ema});if(ema50Series)ema50Series.applyOptions({visible:overlays.ema});if(bbUpperSeries)bbUpperSeries.applyOptions({visible:overlays.bb});if(bbLowerSeries)bbLowerSeries.applyOptions({visible:overlays.bb});if(volumeSeries)volumeSeries.applyOptions({visible:overlays.volume});if(entryLine)entryLine.applyOptions({visible:overlays.levels});if(stopLine)stopLine.applyOptions({visible:overlays.levels});if(t1Line)t1Line.applyOptions({visible:overlays.levels});if(t2Line)t2Line.applyOptions({visible:overlays.levels});if(t3Line)t3Line.applyOptions({visible:overlays.levels})}
+
+function showTab(tab){
+  // Update tab buttons
+  document.querySelectorAll('.qb[id^="tab"]').forEach(el=>el.classList.remove('tab-active'));
+  const ids={scan:'tabScan',watch:'tabWatch',trades:'tabTrades'};
+  const btn=document.getElementById(ids[tab]);
+  if(btn)btn.classList.add('tab-active');
+
+  // Hide everything
+  ['singleResult','batchResult','bestResult','watchlistTab','tradesTab'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.style.display='none'}
+  });
+
+  if(tab==='watch'){
+    loadWatchlist();
+  } else if(tab==='trades'){
+    loadTrades();
+  } else {
+    // Show scanner results
+    ['singleResult','batchResult','bestResult'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el&&el.classList.contains('on')){el.style.display='block'}
+    });
+  }
+}
+
+// ── Watchlist ──
+async function addToWatchlist(ticker, notes=''){
+  await fetch(`${API}/api/watchlist/add`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker,notes})});
+}
+
+async function removeFromWatchlist(ticker){
+  await fetch(`${API}/api/watchlist/remove`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker})});
+  loadWatchlist();
+}
+
+async function loadWatchlist(){
+  const el=document.getElementById('watchlistTab');
+  const res=await fetch(`${API}/api/watchlist`);
+  const data=await res.json();
+
+  if(!data||data.length===0){
+    el.innerHTML=`
+      <div class="card" style="text-align:center;padding:40px">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Watchlist Empty</div>
+        <div style="color:var(--text-s);font-size:13px">Scan a stock and click "+ Add to Watchlist" to start tracking it.</div>
+      </div>`;
+    el.style.display='block';
+    el.classList.add('on');
+    return;
+  }
+
+  const rows=data.map(w=>{
+    const sc=(w.last_score||0)>=40?'var(--green)':(w.last_score||0)>=0?'var(--amber)':'var(--red)';
+    const vc=w.last_verdict&&w.last_verdict.includes('BUY')?'var(--green)':w.last_verdict&&w.last_verdict.includes('SELL')?'var(--red)':'var(--text-s)';
+    return `<tr>
+      <td style="font-weight:700">${w.ticker}</td>
+      <td>$${w.last_price||'—'}</td>
+      <td style="color:${sc}">${w.last_score?w.last_score.toFixed(1):'—'}</td>
+      <td style="color:${vc}">${w.last_verdict?w.last_verdict.replace(/_/g,' '):'—'}</td>
+      <td style="font-size:11px;color:var(--text-m)">${w.last_scan?new Date(w.last_scan).toLocaleDateString():''}</td>
+      <td style="font-size:11px;color:var(--text-m)">${w.notes||''}</td>
+      <td>
+        <button class="qb" style="font-size:10px;padding:3px 8px" onclick="document.getElementById('tickerInput').value='${w.ticker}';showTab('scan');scanSingle('${w.ticker}')">Scan</button>
+        <button class="qb" style="font-size:10px;padding:3px 8px;color:var(--red)" onclick="removeFromWatchlist('${w.ticker}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:20px;font-weight:700">Watchlist (${data.length})</h2>
+      <button class="qb" onclick="scanWatchlist()">Refresh All</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="bt"><thead><tr><th>Ticker</th><th>Price</th><th>Score</th><th>Verdict</th><th>Last Scan</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>`;
+  el.style.display='block';
+  el.classList.add('on');
+}
+
+async function scanWatchlist(){
+  showLoad('Scanning watchlist...');
+  await fetch(`${API}/api/watchlist/scan`,{method:'POST',headers:{'Content-Type':'application/json'}});
+  hideLoad();
+  loadWatchlist();
+}
+
+// ── Trades ──
+async function logTrade(ticker, verdict, score, entry, stop, targets, shares, regime, ml_prob){
+  await fetch(`${API}/api/trades/log`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker,verdict,score,entry,stop,targets,shares,regime,ml_prob})});
+}
+
+async function loadTrades(){
+  const el=document.getElementById('tradesTab');
+  const res=await fetch(`${API}/api/trades`);
+  const data=await res.json();
+  const trades=data.trades||[];
+  const stats=data.stats||{};
+
+  let statsHTML='';
+  if(stats.closed>0){
+    statsHTML=`<div class="buyzone" style="margin-bottom:20px">
+      <div class="bz-card"><div class="bz-label">Win Rate</div><div class="bz-value" style="color:${stats.win_rate>=50?'var(--green)':'var(--red)'}">${stats.win_rate}%</div><div class="bz-sub">${stats.wins}W / ${stats.losses}L</div></div>
+      <div class="bz-card"><div class="bz-label">Total P&L</div><div class="bz-value" style="color:${stats.total_pnl>=0?'var(--green)':'var(--red)'}">${stats.total_pnl>0?'+':''}${stats.total_pnl}%</div><div class="bz-sub">$${stats.total_dollar>0?'+':''}${stats.total_dollar}</div></div>
+      <div class="bz-card"><div class="bz-label">Avg Win / Loss</div><div class="bz-value" style="font-size:16px"><span style="color:var(--green)">+${stats.avg_win}%</span> / <span style="color:var(--red)">${stats.avg_loss}%</span></div></div>
+      <div class="bz-card"><div class="bz-label">T1 Hit Rate</div><div class="bz-value">${stats.t1_rate}%</div><div class="bz-sub">T2: ${stats.t2_rate}%</div></div>
+    </div>`;
+  }
+
+  const rows=trades.map(t=>{
+    const pnlColor=(t.pnl_pct||0)>0?'var(--green)':(t.pnl_pct||0)<0?'var(--red)':'var(--text-s)';
+    return `<tr>
+      <td style="font-weight:700">${t.ticker}</td>
+      <td>${t.signal_date?new Date(t.signal_date).toLocaleDateString():''}</td>
+      <td>$${t.entry}</td>
+      <td style="color:var(--red)">$${t.stop_loss}</td>
+      <td>$${t.target1||'—'} / $${t.target2||'—'}</td>
+      <td style="font-weight:700;color:${t.status==='OPEN'?'var(--blue)':'var(--text-m)'}">${t.status}</td>
+      <td style="color:${pnlColor};font-weight:700">${t.pnl_pct?t.pnl_pct+'%':'—'}</td>
+      <td>${t.status==='OPEN'?`<button class="qb" style="font-size:10px;padding:3px 8px" onclick="closeTrade(${t.id})">Close</button>`:t.outcome||''}</td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:20px;font-weight:700">Trade History (${trades.length})</h2>
+      <div style="display:flex;gap:8px"><button class="qb" onclick="exportTrades()">Export CSV</button></div>
+    </div>
+    ${statsHTML}
+    ${trades.length?`<div class="card" style="padding:0;overflow:hidden"><table class="bt"><thead><tr><th>Ticker</th><th>Date</th><th>Entry</th><th>Stop</th><th>Targets</th><th>Status</th><th>P&L</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="card" style="text-align:center;padding:40px"><div style="color:var(--text-s)">No trades logged yet.</div></div>'}`;
+  el.style.display='block';
+  el.classList.add('on');
+}
+
+async function closeTrade(id){
+  const price=prompt('Enter exit price:');
+  if(!price)return;
+  const reason=prompt('Reason (TARGET_HIT, STOPPED_OUT, MANUAL):','MANUAL');
+  await fetch(`${API}/api/trades/close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trade_id:id,exit_price:parseFloat(price),reason:reason||'MANUAL'})});
+  loadTrades();
+}
+
+function hideAll(){
+  // Only used by showTab now
+  ['singleResult','batchResult','bestResult'].forEach(id=>{
+    const e=document.getElementById(id);if(e){e.style.display='none'}
+  });
+}
+
+function exportTrades(){window.open(`${API}/api/export/trades`)}
+
+// ── Action Handlers ──
+let _lastScanData = null;
+
+function handleAddWatchlist(ticker){
+  addToWatchlist(ticker).then(()=>alert(ticker+' added to watchlist!'));
+}
+
+function handleTakeTrade(){
+  if(!_lastScanData)return;
+  const d=_lastScanData;
+  const c=d.confluence,t=d.trade,ml=d.ml;
+  const acct=acctSize();
+  const riskPerShare=Math.abs(t.entry-t.stop_loss);
+  const dollarRisk=acct*0.02;
+  const shares=riskPerShare>0?Math.floor(dollarRisk/riskPerShare):0;
+
+  logTrade(
+    d.ticker,
+    c.verdict,
+    c.score,
+    t.entry,
+    t.stop_loss,
+    t.targets||[],
+    shares,
+    d.regime||'',
+    ml.probability
+  ).then(()=>alert('Trade logged for '+d.ticker+'! Check Trade History tab.'));
+}
+
+function renderMonteCarlo(mc){
+  if(!mc||mc.error||!mc.targets)return '';
+
+  const ev=mc.expected_value||0;
+  const evColor=ev>0?'var(--green)':'var(--red)';
+
+  const targetBars=(mc.targets||[]).map(t=>{
+    const color=t.probability>=60?'var(--green)':t.probability>=40?'var(--amber)':'var(--red)';
+    return `<div class="mc-bar-row">
+      <span class="mc-bar-label">T${t.tier} $${t.price}</span>
+      <div class="mc-bar-track">
+        <div class="mc-bar-fill" style="width:${Math.max(t.probability,8)}%;background:${color}">${t.probability}%</div>
+      </div>
+      <span style="width:100px;font-size:11px;color:var(--text-s);font-family:'IBM Plex Mono',monospace;text-align:right">~${t.median_days}d (best: ${t.best_case_days}d)</span>
+    </div>`;
+  }).join('');
+
+  const stopBar=`<div class="mc-bar-row">
+    <span class="mc-bar-label">Stop Loss</span>
+    <div class="mc-bar-track">
+      <div class="mc-bar-fill" style="width:${Math.max(mc.prob_stop_loss,8)}%;background:var(--red)">${mc.prob_stop_loss}%</div>
+    </div>
+    <span style="width:100px;font-size:11px;color:var(--text-s);font-family:'IBM Plex Mono',monospace;text-align:right">risk of stop</span>
+  </div>`;
+
+  const dist=mc.price_distribution||{};
+  const out=mc.outcome_distribution||{};
+
+  return `<div class="mc-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-t" style="margin:0">Monte Carlo Simulation (${(mc.simulations||3000).toLocaleString()} paths, ${mc.days} days)</div>
+      <div><span style="font-size:10px;color:var(--text-m);font-family:'IBM Plex Mono',monospace">Expected Value:</span> <span class="mc-ev" style="color:${evColor}">${ev>0?'+':''}${ev}%</span></div>
+    </div>
+    <div style="font-size:12px;color:var(--text-s);margin-bottom:16px">${mc.ev_detail||''}</div>
+    <div style="margin-bottom:12px">${targetBars}${stopBar}</div>
+    <div style="display:flex;gap:16px;margin-top:16px">
+      <div style="flex:1;background:var(--bg-elevated);border-radius:8px;padding:12px 16px">
+        <div class="card-t">Price Range (${mc.days} days)</div>
+        <div class="mc-dist">
+          <div class="mc-dist-item"><div class="mc-dist-label">Worst 10%</div><div class="mc-dist-val" style="color:var(--red)">$${dist.p10||'—'}</div></div>
+          <div class="mc-dist-item"><div class="mc-dist-label">25th</div><div class="mc-dist-val">$${dist.p25||'—'}</div></div>
+          <div class="mc-dist-item"><div class="mc-dist-label">Median</div><div class="mc-dist-val" style="font-weight:800">$${dist.p50||'—'}</div></div>
+          <div class="mc-dist-item"><div class="mc-dist-label">75th</div><div class="mc-dist-val">$${dist.p75||'—'}</div></div>
+          <div class="mc-dist-item"><div class="mc-dist-label">Best 10%</div><div class="mc-dist-val" style="color:var(--green)">$${dist.p90||'—'}</div></div>
+        </div>
+      </div>
+      <div style="flex:1;background:var(--bg-elevated);border-radius:8px;padding:12px 16px">
+        <div class="card-t">Outcome Probability</div>
+        <div class="mc-dist">
+          <div class="mc-dist-item"><div class="mc-dist-label">Profitable</div><div class="mc-dist-val" style="color:var(--green)">${out.profitable||0}%</div></div>
+          <div class="mc-dist-item"><div class="mc-dist-label">Stopped Out</div><div class="mc-dist-val" style="color:var(--red)">${out.stopped_out||0}%</div></div>
+          <div class="mc-dist-item"><div class="mc-dist-label">Neutral</div><div class="mc-dist-val">${out.neutral||0}%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderCharts(d){
+  const chartData=d.chart||[],trade=d.trade||{};if(!chartData.length)return;
+  const el=document.getElementById('priceChart');if(!el)return;el.innerHTML='';
+  const isDark=document.body.classList.contains('dark');
+  const chartBg=isDark?'#13161d':'#ffffff';
+  const chartText=isDark?'#8b8fa3':'#6b7280';
+  const chartGrid=isDark?'#1a1e27':'#f1f3f5';
+  const chartBorder=isDark?'#252a36':'#e2e5ea';
+
+  const chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:400,layout:{background:{type:'solid',color:chartBg},textColor:chartText,fontSize:11,fontFamily:'IBM Plex Mono'},grid:{vertLines:{color:chartGrid},horzLines:{color:chartGrid}},crosshair:{mode:0,vertLine:{color:'#9ca3af',width:1,style:2,labelBackgroundColor:'#374151'},horzLine:{color:'#9ca3af',width:1,style:2,labelBackgroundColor:'#374151'}},rightPriceScale:{borderColor:chartBorder,scaleMargins:{top:0.1,bottom:0.25}},timeScale:{borderColor:chartBorder,timeVisible:false,fixLeftEdge:true,fixRightEdge:true},handleScroll:{mouseWheel:true,pressedMouseMove:true},handleScale:{mouseWheel:true,pinch:true}});
+  chartInstance=chart;
+  const cs=chart.addCandlestickSeries({upColor:'#059669',downColor:'#dc2626',borderDownColor:'#dc2626',borderUpColor:'#059669',wickDownColor:'#dc2626',wickUpColor:'#059669'});
+  cs.setData(chartData.map(c=>({time:c.date,open:c.open,high:c.high,low:c.low,close:c.close})));
+  volumeSeries=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',color:'rgba(107,114,128,0.15)'});
+  chart.priceScale('vol').applyOptions({scaleMargins:{top:0.8,bottom:0}});
+  volumeSeries.setData(chartData.map(c=>({time:c.date,value:c.volume,color:c.close>=c.open?'rgba(5,150,105,0.2)':'rgba(220,38,38,0.2)'})));
+  const e20=chartData.filter(c=>c.ema20!=null).map(c=>({time:c.date,value:c.ema20}));ema20Series=chart.addLineSeries({color:'#2563eb',lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});if(e20.length)ema20Series.setData(e20);
+  const e50=chartData.filter(c=>c.ema50!=null).map(c=>({time:c.date,value:c.ema50}));ema50Series=chart.addLineSeries({color:'#f59e0b',lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});if(e50.length)ema50Series.setData(e50);
+  const bu=chartData.filter(c=>c.bb_upper!=null).map(c=>({time:c.date,value:c.bb_upper}));const bl=chartData.filter(c=>c.bb_lower!=null).map(c=>({time:c.date,value:c.bb_lower}));
+  bbUpperSeries=chart.addLineSeries({color:'rgba(139,92,246,0.35)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});bbLowerSeries=chart.addLineSeries({color:'rgba(139,92,246,0.35)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  if(bu.length)bbUpperSeries.setData(bu);if(bl.length)bbLowerSeries.setData(bl);
+  const first=chartData[0].date,last=chartData[chartData.length-1].date;
+  if(trade.entry){entryLine=chart.addLineSeries({color:'#059669',lineWidth:1,lineStyle:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});entryLine.setData([{time:first,value:trade.entry},{time:last,value:trade.entry}]);entryLine.applyOptions({visible:overlays.levels})}
+  if(trade.stop_loss){stopLine=chart.addLineSeries({color:'#dc2626',lineWidth:1,lineStyle:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});stopLine.setData([{time:first,value:trade.stop_loss},{time:last,value:trade.stop_loss}]);stopLine.applyOptions({visible:overlays.levels})}
+  if(trade.targets&&trade.targets[0]){t1Line=chart.addLineSeries({color:'rgba(5,150,105,0.4)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});t1Line.setData([{time:first,value:trade.targets[0].price},{time:last,value:trade.targets[0].price}]);t1Line.applyOptions({visible:overlays.levels})}
+  if(trade.targets&&trade.targets[1]){t2Line=chart.addLineSeries({color:'rgba(37,99,235,0.4)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});t2Line.setData([{time:first,value:trade.targets[1].price},{time:last,value:trade.targets[1].price}]);t2Line.applyOptions({visible:overlays.levels})}
+  if(trade.targets&&trade.targets[2]){t3Line=chart.addLineSeries({color:'rgba(124,58,237,0.4)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});t3Line.setData([{time:first,value:trade.targets[2].price},{time:last,value:trade.targets[2].price}]);t3Line.applyOptions({visible:overlays.levels})}
+  chart.timeScale().fitContent();
+  new ResizeObserver(()=>{chart.applyOptions({width:el.clientWidth})}).observe(el);
+  renderRSI(chartData);
+}
+
+function renderRSI(chartData){
+  const el=document.getElementById('rsiChart');if(!el)return;el.innerHTML='';
+  const rd=chartData.filter(c=>c.rsi!=null).map(c=>({time:c.date,value:c.rsi}));if(!rd.length)return;
+  const isDark=document.body.classList.contains('dark');
+  const chartBg=isDark?'#13161d':'#ffffff';
+  const chartText=isDark?'#8b8fa3':'#6b7280';
+  const chartGrid=isDark?'#1a1e27':'#f1f3f5';
+  const chartBorder=isDark?'#252a36':'#e2e5ea';
+
+  const chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:160,layout:{background:{type:'solid',color:chartBg},textColor:chartText,fontSize:11,fontFamily:'IBM Plex Mono'},grid:{vertLines:{color:chartGrid},horzLines:{color:chartGrid}},crosshair:{mode:0},rightPriceScale:{borderColor:chartBorder,scaleMargins:{top:0.05,bottom:0.05}},timeScale:{borderColor:chartBorder,visible:false},handleScroll:false,handleScale:false});
+  chart.addLineSeries({color:'#7c3aed',lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:true}).setData(rd);
+  const f=rd[0].time,l=rd[rd.length-1].time;
+  chart.addLineSeries({color:'rgba(220,38,38,0.25)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}).setData([{time:f,value:65},{time:l,value:65}]);
+  chart.addLineSeries({color:'rgba(5,150,105,0.25)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}).setData([{time:f,value:35},{time:l,value:35}]);
+  chart.addLineSeries({color:'rgba(156,163,175,0.2)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}).setData([{time:f,value:50},{time:l,value:50}]);
+  chart.timeScale().fitContent();
+  new ResizeObserver(()=>{chart.applyOptions({width:el.clientWidth})}).observe(el);
+}
+</script>
+</body>
+</html>
