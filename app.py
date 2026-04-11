@@ -23,6 +23,7 @@ from signals.entry_exit import calculate_entry_exit, calculate_position_size
 from ml.features import engineer_features, create_labels, prepare_training_data, get_feature_columns
 from ml.model import SwingEdgeModel
 from ml.backtest import backtest_stock
+from flask import Flask, request, Response, send_from_directory
 
 app = Flask(__name__, static_folder="frontend", static_url_path="")
 CORS(app)
@@ -1105,7 +1106,10 @@ def load_saved_model():
 
 
 if __name__ == "__main__":
+    import os
     print("\n  SwingEdge Server Starting...")
     load_saved_model()
-    print("  Open http://localhost:5000 in your browser\n")
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    if port == 5000:
+        print("  Open http://localhost:5000 in your browser\n")
+    app.run(host="0.0.0.0", port=port, debug=False)

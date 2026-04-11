@@ -11,96 +11,89 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-# Weight profiles for different market conditions
 WEIGHT_PROFILES = {
     "BULL": {
-        # In bull markets: trend and momentum matter most
         "trend_alignment": 2.0,
-        "rsi_signal": 0.8,       # RSI oversold = great buy in bulls
+        "rsi_signal": 0.8,
         "macd_signal": 1.3,
         "bollinger_signal": 0.8,
         "volume_confirmation": 1.0,
         "support_resistance": 1.2,
         "fib_confluence": 1.0,
         "candlestick_pattern": 0.9,
+        "higher_lows": 2.0,
     },
     "BEAR": {
-        # In bear markets: be very selective, volume and levels matter more
-        "trend_alignment": 1.0,   # Don't fight the trend as hard
-        "rsi_signal": 1.5,        # RSI oversold bounces are key in bears
-        "macd_signal": 1.5,       # Need strong momentum confirmation
-        "bollinger_signal": 1.3,   # Mean reversion works in bears
-        "volume_confirmation": 1.5, # Volume confirmation critical
-        "support_resistance": 1.8, # Support levels are lifelines
+        "trend_alignment": 1.0,
+        "rsi_signal": 1.5,
+        "macd_signal": 1.5,
+        "bollinger_signal": 1.3,
+        "volume_confirmation": 1.5,
+        "support_resistance": 1.8,
         "fib_confluence": 1.2,
-        "candlestick_pattern": 1.3, # Reversal patterns matter more
+        "candlestick_pattern": 1.3,
+        "higher_lows": 2.5,      # Even more important in bears
     },
     "RANGE": {
-        # In ranging markets: mean reversion and levels dominate
-        "trend_alignment": 0.5,   # Trend is useless in ranges
-        "rsi_signal": 1.5,        # RSI extremes = mean reversion
+        "trend_alignment": 0.5,
+        "rsi_signal": 1.5,
         "macd_signal": 0.8,
-        "bollinger_signal": 1.8,   # Bollinger bands = the range
+        "bollinger_signal": 1.8,
         "volume_confirmation": 1.0,
-        "support_resistance": 2.0, # S/R levels define the range
+        "support_resistance": 2.0,
         "fib_confluence": 1.3,
         "candlestick_pattern": 1.2,
+        "higher_lows": 2.0,
     },
     "HIGH_VOL": {
-        # High volatility overlay — widen criteria, need stronger signals
         "trend_alignment": 1.5,
         "rsi_signal": 1.3,
         "macd_signal": 1.0,
-        "bollinger_signal": 0.6,   # Bollinger bands too wide to be useful
+        "bollinger_signal": 0.6,
         "volume_confirmation": 1.5,
         "support_resistance": 1.5,
         "fib_confluence": 0.8,
         "candlestick_pattern": 1.0,
+        "higher_lows": 2.0,
     },
     "LOW_VOL": {
-        # Low volatility — squeeze setups and breakouts
         "trend_alignment": 1.0,
         "rsi_signal": 0.8,
         "macd_signal": 1.0,
-        "bollinger_signal": 2.0,   # Squeeze detection is key
-        "volume_confirmation": 1.5, # Volume breakout confirmation
+        "bollinger_signal": 2.0,
+        "volume_confirmation": 1.5,
         "support_resistance": 1.0,
         "fib_confluence": 1.0,
         "candlestick_pattern": 1.0,
+        "higher_lows": 2.0,
     },
 }
 
-# Default (fallback)
 DEFAULT_WEIGHTS = {
     "trend_alignment": 1.5,
-    "rsi_signal": 1.0,
-    "macd_signal": 1.0,
-    "bollinger_signal": 1.0,
-    "volume_confirmation": 1.2,
-    "support_resistance": 1.3,
+    "rsi_signal": 1.2,
+    "macd_signal": 0.7,
+    "bollinger_signal": 0.8,
+    "volume_confirmation": 0.6,
+    "support_resistance": 1.5,
     "fib_confluence": 1.0,
     "candlestick_pattern": 1.1,
+    "higher_lows": 2.0,
 }
 
 
 def get_adaptive_weights(df: pd.DataFrame) -> dict:
-    """
-    Determine the best weight profile based on current market conditions.
-    Blends regime-based and volatility-based profiles.
-    """
     regime = str(df["Regime"].iloc[-1]) if "Regime" in df.columns else "UNKNOWN"
     atr_pct = float(df["ATR_Pct"].iloc[-1]) if "ATR_Pct" in df.columns else 2.0
 
-    # Get regime profile
     if regime in WEIGHT_PROFILES:
         regime_weights = WEIGHT_PROFILES[regime]
     else:
         regime_weights = DEFAULT_WEIGHTS
 
-    # Determine volatility overlay
     if atr_pct > 4.0:
         vol_weights = WEIGHT_PROFILES["HIGH_VOL"]
-        vol_blend = 0.3  # 30% volatility influence
+        vol_blend = 0.3
     elif atr_pct < 1.5:
         vol_weights = WEIGHT_PROFILES["LOW_VOL"]
         vol_blend = 0.3
@@ -108,7 +101,6 @@ def get_adaptive_weights(df: pd.DataFrame) -> dict:
         vol_weights = DEFAULT_WEIGHTS
         vol_blend = 0.0
 
-    # Blend regime + volatility
     final_weights = {}
     for key in DEFAULT_WEIGHTS:
         regime_val = regime_weights.get(key, DEFAULT_WEIGHTS[key])
@@ -119,32 +111,26 @@ def get_adaptive_weights(df: pd.DataFrame) -> dict:
 
 
 def get_adaptive_thresholds(df: pd.DataFrame) -> dict:
-    """
-    Adjust signal thresholds based on market conditions.
-    In bear markets, require stronger signals. In bull markets, be more aggressive.
-    """
     regime = str(df["Regime"].iloc[-1]) if "Regime" in df.columns else "UNKNOWN"
-    atr_pct = float(df["ATR_Pct"].iloc[-1]) if "ATR_Pct" in df.columns else 2.0
 
     if regime == "BULL":
         return {
-            "min_confluence_score": 15,    # Lower bar in bulls
-            "rsi_oversold": 38,            # Don't need as deep oversold
-            "rsi_overbought": 72,          # Higher ceiling
-            "min_rr_ratio": 2.0,           # Accept slightly lower R:R
-            "min_bullish_signals": 3,      # Fewer signals needed
+            "min_confluence_score": 15,
+            "rsi_oversold": 38,
+            "rsi_overbought": 72,
+            "min_rr_ratio": 2.0,
+            "min_bullish_signals": 3,
             "confidence_label": "Bull market — lower bar for entry, but still manage risk.",
         }
     elif regime == "BEAR":
         return {
-            "min_confluence_score": 25,    # Higher bar but still achievable
-            "rsi_oversold": 30,            # Need oversold
-            "rsi_overbought": 62,          # Lower ceiling
-            "min_rr_ratio": 2.5,           # Demand better R:R
-            "min_bullish_signals": 4,      # Need more signals agreeing
+            "min_confluence_score": 25,
+            "rsi_oversold": 30,
+            "rsi_overbought": 62,
+            "min_rr_ratio": 2.5,
+            "min_bullish_signals": 4,
             "confidence_label": "Bear market — higher bar for entry. Only the strongest setups.",
         }
-    
     elif regime == "RANGE":
         return {
             "min_confluence_score": 20,
@@ -166,12 +152,6 @@ def get_adaptive_thresholds(df: pd.DataFrame) -> dict:
 
 
 def score_with_adaptive_weights(raw_signals: dict, df: pd.DataFrame) -> dict:
-    """
-    Score a setup using adaptive weights instead of static ones.
-    
-    Returns:
-        Dict with weighted score, regime info, and weight profile used.
-    """
     weights = get_adaptive_weights(df)
     thresholds = get_adaptive_thresholds(df)
 
@@ -190,13 +170,11 @@ def score_with_adaptive_weights(raw_signals: dict, df: pd.DataFrame) -> dict:
         elif raw_signal < -0.3:
             bearish_count += 1
 
-    # Normalise to -100 to +100
     if max_possible > 0:
         normalised = round((weighted_score / max_possible) * 100, 1)
     else:
         normalised = 0
 
-    # Apply threshold checks
     regime = str(df["Regime"].iloc[-1]) if "Regime" in df.columns else "UNKNOWN"
     meets_threshold = (
         normalised >= thresholds["min_confluence_score"] and

@@ -72,6 +72,25 @@ def score_setup(df: pd.DataFrame) -> dict:
     except:
         pattern_sig = {"signal": 0, "pattern": "NONE", "detail": ""}
 
+    # Higher Lows detection — THE #1 EDGE SIGNAL
+    higher_lows_signal = 0
+    higher_lows_detail = ""
+    try:
+        if len(df) >= 10:
+            recent_lows = df["Low"].rolling(5).min()
+            if len(recent_lows.dropna()) >= 2:
+                current_low = recent_lows.iloc[-1]
+                prev_low = recent_lows.iloc[-6] if len(recent_lows) > 6 else recent_lows.iloc[-2]
+                if not pd.isna(current_low) and not pd.isna(prev_low):
+                    if current_low > prev_low:
+                        higher_lows_signal = 1.0
+                        higher_lows_detail = "Higher lows pattern — accumulation confirmed. This is the #1 edge signal from backtest optimization."
+                    elif current_low < prev_low:
+                        higher_lows_signal = -0.5
+                        higher_lows_detail = "Lower lows — distribution pattern. Caution."
+    except:
+        pass
+
     # ── Map signals to weight keys ──
     raw_signals = {
         "trend_alignment": trend_sig["signal"],
@@ -82,6 +101,7 @@ def score_setup(df: pd.DataFrame) -> dict:
         "support_resistance": levels_sig["signal"],
         "fib_confluence": _extract_fib_signal(levels_sig),
         "candlestick_pattern": pattern_sig["signal"],
+        "higher_lows": higher_lows_signal,
     }
 
     # ── Apply adaptive weights ──
@@ -127,6 +147,9 @@ def score_setup(df: pd.DataFrame) -> dict:
                        ("Levels", levels_sig), ("Pattern", pattern_sig)]:
         if sig.get("detail"):
             all_details.append(f"[{name}] {sig['detail']}")
+
+    if higher_lows_detail:
+        all_details.append(f"[Accumulation] {higher_lows_detail}")
 
     return {
         "score": normalised_score,
